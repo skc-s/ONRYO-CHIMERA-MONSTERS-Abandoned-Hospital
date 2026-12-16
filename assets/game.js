@@ -3625,7 +3625,7 @@ function resetParty(){
   selectedId=starter.id;
   /* after the true end he accompanies you without a word: no fusion,
      no announcement — he is simply there in the hand on a fresh start */
-  if(!slimeMode&&typeof trueEndCleared!=="undefined"&&trueEndCleared){
+  if(!slimeMode&&!hardMode&&typeof trueEndCleared!=="undefined"&&trueEndCleared){
     var nk=SPECIES.nokanshi;
     createAlly(nk.name,nk.name,JSON.parse(JSON.stringify(nk.traits)),
       BOSS_POWER[nk.name].abilities.slice(),null,"裏ボス","hand",[nk.name],0,false);
