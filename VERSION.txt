@@ -1,0 +1,49 @@
+怨霊キメラモンスターズ 廃病院編（怨モン）— 最終引き継ぎ一式
+==========================================================
+
+作成日: 2026-12-16
+正式タイトル: 怨霊キメラモンスターズ 廃病院編
+略称: 怨モン
+英語タイトル: 未決定（ゲーム内の英語表記は仮）
+
+バージョン情報
+--------------
+- ゲームソース: 2026-12-16 時点の最終版（画面はみ出し全画面デバッグ済み版）
+- セーブ形式: version 1（localStorageキー onryo-chimera-monsters-save-v1）
+- 設定形式: version 1（localStorageキー onryo-chimera-monsters-settings-v1）
+- Three.js: r186（MIT。THIRD-PARTY-LICENSES.txt 参照）
+- service worker案: キャッシュ名 onryo-mon-v19（未登録。PWA-PUBLISH.md 参照）
+- 対応言語: 10言語（日本語 + 9言語。简体中文・繁體中文は一部日本語フォールバックあり）
+
+ファイル一覧
+------------
+  ACCEPTANCE-TEST.md
+  COPYRIGHT-LICENSE.md
+  HANDOFF.md
+  PROMPT-FOR-NEXT-AI.md
+  PWA-PUBLISH.md
+  README.md
+  THIRD-PARTY-LICENSES.txt
+  VERSION.txt
+  assets/game.js
+  assets/i18n.js
+  assets/icon-1024.png
+  assets/icon-180.png
+  assets/icon-192.png
+  assets/icon-512.png
+  assets/icon-maskable-512.png
+  assets/manifest.webmanifest
+  assets/three.min.js
+  index.html
+  manifest.webmanifest
+  sw.js
+  SHA256SUMS.txt（SHA256SUMS.txt 自身を除く全ファイルのハッシュ一覧）
+
+整合性確認
+----------
+- SHA256SUMS.txt で全ファイルのSHA-256を確認できる:
+    sha256sum -c SHA256SUMS.txt
+- ゲームソース（index.html、assets/game.js、assets/i18n.js、assets/three.min.js、
+  assets/icon-*.png、assets/manifest.webmanifest）は、引き継ぎ時点の最新ソースと同一。
+- assets/icon-maskable-512.png は icon-512.png から余白を足して作った派生（新規追加）。
+- manifest.webmanifest（ルート）と sw.js（ルート）はPWA用の案で、未適用・未登録。

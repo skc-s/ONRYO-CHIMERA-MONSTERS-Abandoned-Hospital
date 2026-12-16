@@ -1,0 +1,2791 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#04060a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="怨モン">
+<meta name="application-name" content="怨モン">
+<title>怨霊キメラモンスターズ 廃病院編 ― 相棒スライムと脱出する夜</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#04060a;color:#e8e6df;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none}
+  #game{position:fixed;inset:0}
+  canvas{display:block}
+  .hidden{display:none!important}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  :root{--text-scale:1}
+  #objective{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    width:max-content;max-width:min(92vw,620px);text-align:center;background:rgba(6,9,11,.55);
+    border:1px solid rgba(232,230,223,.12);border-radius:999px;padding:4px 14px;
+    backdrop-filter:blur(3px);opacity:.82;transition:opacity .4s,padding .4s,border-radius .4s}
+  #objective.big{opacity:1;border-radius:12px;padding:9px 18px 8px;background:rgba(6,9,11,.85)}
+  #objective .label{display:none}
+  #objective.big .label{display:block;font-size:10px;letter-spacing:.35em;color:#9fb4a8}
+  #objectiveText{display:inline;font-size:12.5px;font-weight:700;line-height:1.35;color:#e8e6df}
+  #objective.big #objectiveText{display:block;font-size:clamp(15px,2.6vw,19px);margin-top:1px}
+  #guide{opacity:.85;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    margin-left:9px;color:#cfe3d4;font-size:11.5px}
+  #objective.big #guide{display:flex;margin:3px 0 0;font-size:13px}
+  #guideArrow{display:inline-block;font-size:14px;line-height:1;color:#8fe3ae;transition:transform .12s linear}
+  #objective.big #guideArrow{font-size:17px}
+  #guide.pulse #guideArrow{animation:gpulse .7s ease-in-out infinite alternate}
+  @keyframes gpulse{from{opacity:.45}to{opacity:1;text-shadow:0 0 12px #8fe3ae}}
+  #hint{display:none;margin-top:3px;font-size:12.5px;color:#e8cf9a;line-height:1.4}
+  #objective.big #hint{display:block}
+  #crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;
+    background:rgba(255,255,255,.75);box-shadow:0 0 6px rgba(0,0,0,.8)}
+  #prompt{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);background:rgba(6,9,11,.78);
+    border:1px solid rgba(143,227,174,.45);color:#eaffef;border-radius:999px;
+    min-height:48px;padding:12px 24px;font-family:inherit;text-align:center;
+    font-size:14px;font-weight:700;line-height:1.35;max-width:min(94vw,560px);pointer-events:none}
+  #prompt.tappable{border-color:rgba(143,227,174,.85);pointer-events:auto;cursor:pointer;
+    box-shadow:0 0 0 3px rgba(143,227,174,.16)}
+  #prompt.tappable:active{background:rgba(46,125,79,.85)}
+  #toast{position:absolute;left:50%;bottom:29%;transform:translateX(-50%);width:max-content;max-width:min(90vw,500px);
+    text-align:center;background:rgba(4,8,10,.84);border:1px solid rgba(232,230,223,.16);
+    border-radius:12px;padding:8px 16px;
+    font-size:calc(clamp(13px,2.2vw,15.5px)*var(--text-scale));line-height:1.65;color:#fff;
+    text-shadow:0 1px 4px #000;opacity:0;transition:opacity .4s;pointer-events:none}
+  #staminaWrap{position:absolute;left:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:min(24vw,190px);text-align:center}
+  #staminaLabel{font-size:10px;letter-spacing:.3em;color:rgba(232,230,223,.65);margin-bottom:3px}
+  #staminaBar{height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+  #staminaFill{height:100%;width:100%;background:#8fe3ae;border-radius:3px}
+  #staminaFill.low{background:#e36a5a}
+  /* hand dock: 3 slots; tap / 1-2-3 / Q = 全員配置・全員回収 */
+  #selectedBar{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;align-items:stretch;gap:7px;pointer-events:auto;opacity:.42;
+    background:rgba(6,12,10,.55);border:1px solid rgba(143,227,174,.22);border-radius:14px;
+    padding:6px;max-width:97vw;transition:opacity .45s,filter .25s,border-color .25s}
+  .handSlot{overflow:hidden}
+  .handSlot .crackFill{position:absolute;left:0;bottom:0;height:4px;width:0;
+    background:linear-gradient(90deg,#ffc46b,#ff7a5c);border-radius:0 3px 3px 0;
+    pointer-events:none;transition:width .25s linear}
+  .handSlot.cracking{border-color:#ffb84d!important;
+    box-shadow:0 0 0 2px rgba(255,150,70,.55)}
+  .handSlot.attacking{border-color:#ffe9b0!important;
+    box-shadow:0 0 12px rgba(255,220,150,.8)}
+  .handSlot .curseFill{position:absolute;left:0;right:0;bottom:0;height:0;
+    background:linear-gradient(180deg,rgba(10,6,16,.55),rgba(5,3,10,.94));
+    pointer-events:none;z-index:2}
+  .handSlot.cursed .slotState{background:#241a33;color:#d8c8f0}
+  #selectedBar.cursed{filter:none;
+    border-color:rgba(150,30,30,.9);opacity:1;
+    box-shadow:0 0 0 2px rgba(90,0,0,.6),0 0 22px rgba(120,10,10,.55)}
+  #selectedBar.active,#selectedBar:hover,#selectedBar:focus-within{opacity:1}
+  #handDock{display:flex;gap:6px}
+  .handSlot{position:relative;width:82px;padding:3px 3px 5px;border-radius:11px;cursor:pointer;
+    border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#eef2ea;
+    display:flex;flex-direction:column;align-items:center;gap:0;font-family:inherit}
+  .handSlot canvas{width:34px;height:26px;pointer-events:none}
+  .handSlot .slotName{font-weight:800;font-size:11.5px;line-height:1.3;max-width:96px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:.66}
+  .handSlot .slotAbil{font-size:9.5px;color:#b9d8c2;line-height:1.3;max-width:96px;
+    text-align:center;pointer-events:none;opacity:.66;min-height:2.6em;
+    display:flex;align-items:center;justify-content:center}
+  .handSlot.sel .slotName{opacity:1}
+  .handSlot.sel .slotAbil{opacity:1;color:#c9ffd8;font-weight:800}
+  .handSlot.deployed .slotAbil{color:#8fe3ae;opacity:.95}
+  .handSlot.empty .slotName,.handSlot.empty .slotAbil{opacity:.55}
+  .handSlot .slotKey{position:absolute;top:3px;left:6px;font-size:10px;font-weight:800;
+    color:rgba(238,242,234,.55);pointer-events:none}
+  .handSlot .slotState{position:absolute;top:3px;right:4px;font-size:9.5px;font-weight:800;
+    border-radius:999px;padding:1px 6px;background:rgba(255,255,255,.14);color:#cfd8cf;pointer-events:none}
+  .handSlot.deployed .slotState{background:#2e7d4f;color:#eaffef}
+  .handSlot.sel{border-color:#8fe3ae;background:rgba(64,140,90,.28);
+    box-shadow:0 0 0 2px rgba(143,227,174,.55),0 0 16px rgba(143,227,174,.45)}
+  .handSlot.empty{border-style:dashed;opacity:.55;cursor:default}
+  .handSlot.left{border-style:dashed;border-color:rgba(255,184,77,.75);
+    background:rgba(96,62,18,.28);cursor:default}
+  .handSlot.left .slotName{opacity:.9;color:#ffe9c4}
+  .handSlot.left .slotAbil{opacity:1;color:#ffd9a0;font-weight:800}
+  .handSlot.left .slotState{background:#8a5a1e;color:#ffe9c4}
+  .handSlot.resting{border-color:rgba(150,170,190,.55);background:rgba(70,90,110,.18)}
+  .handSlot.resting .slotName{opacity:.75;color:#c8d6e2}
+  .handSlot.resting .slotAbil{opacity:.6;color:#a9bccd}
+  .handSlot.resting .slotState{background:#46586a;color:#dce8f2}
+  .handSlot.resting canvas{opacity:.55}
+  #btnDeploy{min-height:42px;padding:0 14px;border:0;border-radius:11px;cursor:pointer;
+    background:#2e7d4f;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;font-family:inherit}
+  #btnDeploy.recall{background:#7d4a2e}
+  #standbyChip{position:absolute;top:max(8px,env(safe-area-inset-top));left:10px;
+    min-height:28px;display:flex;align-items:center;padding:0 10px;border-radius:999px;opacity:.8;
+    border:1px solid rgba(143,227,174,.35);background:rgba(8,20,14,.62);color:#d8ffe2;
+    font-size:11.5px;font-weight:700;white-space:nowrap}
+  /* recruit popup: pauses the game and asks, unless auto-recruit is on */
+  #recruitScreen{z-index:14}
+  #slimeModePopup{z-index:32}
+  #strongestScreen{z-index:33}
+  #strongestCard{max-width:min(94vw,560px);text-align:center}
+  #strongestCard h2{font-size:clamp(22px,6vw,30px);margin:6px 0;color:#ffe9a8}
+  #strongestCard p{line-height:1.5;color:#d9e6da;margin:3px 0}
+  @media (max-height:520px){
+    #titleScreen.true-cleared .titleSlimeWrap{width:min(190px,30svh)}
+    .strongestIcon{width:44px!important;height:auto}
+  }
+  .strongestIcon{filter:drop-shadow(0 0 14px rgba(255,214,110,.75))}
+  #strongestCount{font-weight:800;color:#ffe9a8}
+  #strongestAbilities{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;text-align:left}
+  .strongestAb{min-height:46px;border-radius:12px;cursor:pointer;padding:8px 11px;
+    background:rgba(255,255,255,.05);color:#eef2ea;border:1px solid rgba(255,255,255,.18);
+    font-family:inherit;text-align:left}
+  .strongestAb b{display:block;font-size:14.5px;margin-bottom:2px}
+  .strongestAb span{font-size:11.5px;line-height:1.45;color:#c9d8cc}
+  .strongestAbIcon{float:left;font-size:24px;line-height:1;margin:2px 10px 0 2px;
+    color:#ffe9a8;text-shadow:0 0 10px rgba(255,214,110,.65)}
+  .strongestAb.on{border-color:#ffd66e;background:rgba(150,110,25,.32);
+    box-shadow:0 0 0 1px rgba(255,214,110,.55)}
+  .strongestNote{font-size:12.5px;color:#ffe9a8!important}
+  @media (max-width:520px){#strongestAbilities{grid-template-columns:1fr}
+    .strongestAb{min-height:48px}}
+  #slimeModeCard{max-width:min(92vw,430px);text-align:center}
+  #slimeModeCard h2{font-size:clamp(19px,5vw,25px);line-height:1.4;margin:8px 0}
+  #slimeModeCard p{line-height:1.75;color:#d9e6da}
+  .slimeModeIcon{width:74px;height:54px;margin:4px auto 2px;
+    background:radial-gradient(ellipse 70% 90% at 38% 28%,rgba(255,255,255,.75),rgba(255,255,255,0) 46%),
+      radial-gradient(ellipse 100% 100% at 50% 88%,#63c7ee,#1d7fb8 72%);
+    border-radius:50% 50% 46% 46%/72% 72% 30% 30%}
+  #titleScreen .skillChoice button:disabled{opacity:.42;cursor:not-allowed}
+  body.slime-mode .handSlot[data-slot="1"],
+  body.slime-mode .handSlot[data-slot="2"]{display:none}
+  #recruitCard{width:min(94vw,480px);border-color:rgba(232,207,154,.65)}
+  #recruitCanvas{width:150px;height:112px;display:block;margin:4px auto 2px;
+    background:radial-gradient(circle at 50% 65%,rgba(90,200,150,.28),rgba(0,0,0,.55));
+    border-radius:12px}
+  #recruitTitle{font-weight:800;font-size:clamp(19px,5vw,24px);line-height:1.4;color:#fff}
+  #recruitAsk{font-size:16px;font-weight:800;color:#e8cf9a;margin:4px 0 8px}
+  #recruitSub{font-size:13.5px;color:#e6e9df;line-height:1.65;text-align:left;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);
+    border-radius:12px;padding:10px 13px}
+  .recruitBtns{display:flex;gap:9px;margin-top:13px}
+  .recruitBtn{flex:1;min-height:54px;padding:6px 10px;border-radius:12px;cursor:pointer;
+    font-size:16px;font-weight:800;font-family:inherit}
+  .recruitBtn small{display:block;font-size:10.5px;font-weight:700;opacity:.75;margin-top:1px}
+  #btnRecruit{border:0;background:#2e7d4f;color:#fff}
+  #btnRecruit:active{background:#3a8560}
+  #btnSpare{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#e8e6df}
+  #abilityBar{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 40px);left:10px;
+    display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+  .abChip{font-size:11px;font-weight:700;color:#d8ffe2;background:rgba(16,44,30,.6);
+    border:1px solid rgba(143,227,174,.35);border-radius:999px;padding:3px 9px;opacity:.72;
+    transition:opacity .35s}
+  #abilityBar.hot .abChip{opacity:1}
+  #blackout{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8}
+  #blackoutCaption{position:fixed;left:50%;bottom:32%;transform:translateX(-50%);
+    z-index:9;pointer-events:none;color:#fff;font-size:15px;font-weight:700;
+    letter-spacing:.06em;text-align:center;max-width:92vw;
+    padding:7px 16px;border-radius:999px;background:rgba(0,0,0,.55);
+    text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.9);
+    opacity:0;transition:opacity .35s ease}
+  #blackoutCaption.show{opacity:1}
+  #leaveSub{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);
+    z-index:40;pointer-events:none;color:#fff;font-size:16px;font-weight:700;
+    letter-spacing:.05em;text-align:center;max-width:88vw;
+    text-shadow:0 1px 3px #000,0 0 16px rgba(0,0,0,.85);
+    opacity:0;transition:opacity .5s ease}
+  #leaveSub.show{opacity:1}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;
+    background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.62) 100%)}
+  #danger{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+    background:radial-gradient(ellipse at center,transparent 42%,rgba(140,10,10,.6) 100%)}
+  #hideOverlay{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .25s;
+    background:repeating-linear-gradient(180deg,rgba(0,0,0,.94) 0 46px,rgba(0,0,0,.25) 46px 58px)}
+  #hideText{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);color:#cfd8cf;font-size:14px;
+    background:rgba(0,0,0,.6);padding:6px 14px;border-radius:999px;width:max-content;max-width:92vw;text-align:center}
+  #safeGlow{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s;
+    background:radial-gradient(ellipse at center,transparent 58%,rgba(64,200,130,.17) 100%)}
+  #safeChip.grace{background:rgba(84,32,10,.88);border-color:rgba(255,184,77,.85);color:#ffe9c4}
+  #safeChip{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(178px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    font-size:12px;font-weight:800;color:#d8ffe2;background:rgba(16,52,34,.72);
+    border:1px solid rgba(143,227,174,.5);border-radius:999px;padding:4px 13px;
+    opacity:0;transition:opacity .35s;white-space:nowrap}
+  #btnDeploy.tutorialPulse{animation:deployPulse .8s ease-in-out infinite alternate}
+  @keyframes deployPulse{from{box-shadow:0 0 0 0 rgba(143,227,174,.0)}
+    to{box-shadow:0 0 0 7px rgba(143,227,174,.45)}}
+  #tutorialScreen{z-index:13}
+  #tutorialCard{text-align:center}
+  #tutorialStep{font-size:11px;letter-spacing:.35em;color:#8fa89a}
+  #tutorialTitle{margin:8px 0 4px;font-size:clamp(22px,5.5vw,30px);letter-spacing:.06em}
+  #tutorialIcon{height:clamp(84px,22svh,122px);display:flex;align-items:center;justify-content:center;margin-top:4px}
+  #tutorialIcon svg{height:100%;width:auto;max-width:92%}
+  #tutorialBody{font-size:calc(17px*var(--text-scale));line-height:1.65;color:#fff;min-height:2.7em;
+    display:flex;align-items:center;justify-content:center;text-shadow:0 1px 4px #000}
+  #tutorialBody b{color:#a8ecc0}
+  .tutDots{display:flex;gap:7px;justify-content:center;margin:14px 0 2px}
+  .tutDots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+  .tutDots span.on{background:#8fe3ae}
+  #warnIcon{position:absolute;left:10px;font-size:13px;font-weight:800;color:#ffd9a0;
+    background:rgba(40,20,8,.78);border:1px solid rgba(255,190,110,.6);border-radius:999px;
+    padding:6px 12px;opacity:0;transition:opacity .25s}
+  /* party / fusion UI: one screen, no page scroll. Hand + standby
+     on the left (only the standby list scrolls, and only when many
+     are waiting), fusion preview + button on the right. */
+  #partyScreen{align-items:center;overflow:hidden;padding:8px}
+  #partyCard{position:relative;width:min(98vw,1020px);height:min(96dvh,640px);
+    margin:auto;text-align:left;display:flex;flex-direction:column;
+    padding:10px 14px 12px;overflow:hidden}
+  .partyHead{display:flex;align-items:center;gap:10px;flex:none}
+  .partyHead h2{font-size:clamp(18px,3.4vw,24px);margin:0;white-space:nowrap}
+  #partyInfo{flex:1;text-align:center;font-size:12.5px;color:#b9d2c0;margin:0}
+  #btnCloseParty{flex:none;min-height:46px;padding:0 20px;border-radius:11px;
+    cursor:pointer;border:1px solid rgba(232,230,223,.35);
+    background:rgba(255,255,255,.07);color:#eef2ea;font-size:15px;
+    font-weight:800;font-family:inherit}
+  #partyBody{flex:1;min-height:0;display:grid;
+    grid-template-columns:minmax(0,1.6fr) minmax(250px,.82fr);gap:10px;
+    margin-top:8px}
+  #partyList{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .partyColHead{display:flex;justify-content:space-between;align-items:baseline;
+    gap:8px;font-size:12px;font-weight:800;letter-spacing:.18em;
+    color:#9fb4a8;margin:4px 0 5px;flex:none}
+  .partyTapHint{letter-spacing:0;font-weight:600;font-size:11px;color:#7e9486}
+  .standbyScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    padding-right:2px}
+  .partyEmpty{color:#9aa294;text-align:center;font-size:13px;margin:10px 0}
+  .swapGoBtn{flex:none;width:100%;min-height:46px;margin:6px 0 2px;border:0;
+    border-radius:11px;cursor:pointer;background:#2e6b4a;color:#fff;
+    font-size:15px;font-weight:800;font-family:inherit}
+  .secTitle{font-size:13px;letter-spacing:.25em;color:#9fb4a8;margin:18px 0 8px;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:5px}
+  .monGrid{display:grid;gap:7px}
+  .handGrid{grid-template-columns:repeat(3,minmax(0,1fr));flex:none}
+  .standbyGrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+  .monCard{display:flex;align-items:center;gap:7px;min-height:76px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
+    border-radius:12px;padding:6px 8px;cursor:pointer;text-align:left;
+    -webkit-tap-highlight-color:transparent}
+  .monCard.deployed{box-shadow:inset 0 0 0 1px rgba(143,227,174,.5)}
+  .monCard.selA{border-color:#ffb84d;box-shadow:0 0 0 2px #ffb84d;background:rgba(150,100,30,.18)}
+  .monCard.selB{border-color:#3fd2e0;box-shadow:0 0 0 2px #3fd2e0;background:rgba(30,110,130,.2)}
+  .monCard.swapSel{border-color:#8fe3ae;background:rgba(64,140,90,.2)}
+  .monMain{flex:1;min-width:0}
+  .monName{font-weight:800;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+  .parentTag{font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px;vertical-align:2px}
+  .tagA{background:#8a5a1e;color:#ffe9c4}.tagB{background:#1e5a66;color:#c8f4fa}
+  .monIcon{width:52px;height:39px;flex:none;pointer-events:none}
+  .monShort{font-size:12px;color:#b9d8c2;line-height:1.45}
+  .abIcon{display:inline-block;margin-right:3px}
+  .monRange{color:#8fe3ae;font-weight:700;font-size:11.5px}
+  .monState{font-size:11px;color:#9fb4a8;line-height:1.45}
+  .warnText{color:#e8cf9a}
+  .monCard .miniBtn{flex:none;min-height:44px;padding:0 10px;font-size:12.5px}
+  #fuseArea{min-height:0;min-width:0}
+  .fuseBox{height:100%;display:flex;flex-direction:column;gap:7px;
+    background:rgba(20,40,34,.45);border:1px solid rgba(143,227,174,.35);
+    border-radius:14px;padding:10px 12px}
+  .fuseParents{text-align:center;font-weight:800;font-size:14px;color:#d8ffe2}
+  .fusePlaceholder{flex:1;display:flex;align-items:center;justify-content:center;
+    color:#9aa294;font-size:14px;text-align:center;min-height:90px}
+  .fuseNote{font-size:12px;line-height:1.55;color:#ffd9a0;margin:0;text-align:center}
+  .fuseHint{font-size:11.5px;line-height:1.5;color:#a9c8b4;margin:0;text-align:center}
+  .abChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+  .abChip{min-height:40px;padding:6px 10px;border-radius:999px;
+    border:1px solid #4a6a58;background:#16241c;color:#cfe8d4;
+    font-size:12px;cursor:pointer}
+  .abChip.on{border-color:#8fe3ae;background:#1e3a28;color:#eaffef}
+  .abChip.off{opacity:.55}
+  .abGone{margin-left:6px;color:#e8a0a0;font-size:11px}
+  .fuseCancelBtn{margin-top:6px;min-height:40px;padding:6px 14px;
+    border-radius:10px;border:1px solid #4a5a52;background:transparent;
+    color:#b9c8bc;font-size:13px;cursor:pointer;align-self:flex-start}
+  .fuseBtnRow{display:flex;gap:6px;margin-top:auto;align-items:stretch}
+  .fuseBtnRow .fuseGoBtn{flex:1;margin-top:0}
+  .fuseBtnRow .fuseCancelBtn{margin-top:0;align-self:stretch}
+  .fuseGoBtn{margin-top:auto;min-height:52px}
+  .fuseGoBtn:disabled{opacity:.45;cursor:default}
+  #partyTabs{flex:none}
+  #partyTabs .tabRow{margin:7px 0 0}
+  #partyTabs .tabBtn{min-height:42px;padding:0 22px}
+  #partyTabs .tabPanel{position:absolute;left:12px;right:12px;bottom:58px;z-index:5;
+    max-height:min(52dvh,340px);overflow-y:auto;background:rgba(7,12,11,.97);
+    box-shadow:0 16px 44px rgba(0,0,0,.65)}
+  @media (orientation:portrait){
+    #partyBody{grid-template-columns:1fr;grid-template-rows:minmax(0,1.25fr) auto}
+    .handGrid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+    .fusePlaceholder{min-height:44px}
+  }
+  @media (max-height:520px){
+    #partyCard{padding:7px 10px 9px}
+    .partyHead h2{font-size:17px}
+    #btnCloseParty{min-height:42px}
+    .monCard{min-height:58px;padding:4px 5px;gap:4px}
+    .monIcon{width:30px;height:23px}
+    .monName{font-size:12.5px;white-space:nowrap;overflow:hidden;
+      text-overflow:ellipsis;overflow-wrap:normal}
+    .monShort{font-size:11px;line-height:1.3;white-space:nowrap}
+    .monState{font-size:10.5px;line-height:1.3;white-space:nowrap}
+    .monCard .miniBtn{min-height:40px;padding:0 4px;font-size:10.5px}
+    .standbyGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+    .fuseBox{gap:4px;padding:8px 10px}
+    .fuseParents{font-size:13px}
+    #fusePreview{padding:6px;gap:8px}
+    #fuseCanvas{width:58px;height:auto}
+    .abChips{gap:4px;margin:2px 0}
+    .abChip{min-height:31px;padding:3px 7px;font-size:10.5px}
+    .fuseNote,.fuseHint{font-size:11px;line-height:1.4}
+    .fuseGoBtn{min-height:46px}
+    .fuseCancelBtn{min-height:36px;margin-top:2px}
+    #partyTabs .tabBtn{min-height:38px}
+  }
+  .tabRow{display:flex;gap:7px;justify-content:center;margin:10px 0 2px;flex-wrap:wrap}
+  .tabBtn{min-height:48px;padding:0 20px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);
+    color:#cfd8cf;font-size:13px;font-weight:700;font-family:inherit}
+  .tabBtn.on{border-color:#8fe3ae;background:rgba(64,140,90,.35);color:#eaffef}
+  .tabPanel{margin:8px 0 2px;background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 13px;
+    font-size:13px;line-height:1.75;color:#dfe4d8;text-align:left}
+  #monDetailPop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:20;width:min(92vw,430px);background:rgba(7,12,11,.96);
+    border:1px solid rgba(143,227,174,.45);border-radius:14px;padding:14px 16px;
+    font-size:13px;line-height:1.7;color:#e8eee4;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+  #monDetailPop .monName{font-size:17px}
+  #monDetailBody{padding-right:44px}
+  #btnCloseMonDetail{position:absolute;top:6px;right:6px;width:48px;height:48px;
+    border-radius:50%;border:1px solid rgba(232,230,223,.35);
+    background:rgba(255,255,255,.08);color:#e8e6df;font-size:20px;cursor:pointer;
+    font-family:inherit;padding:0}
+  .handSlot{-webkit-touch-callout:none}
+  #swapCard{width:min(94vw,460px)}
+  .swapTarget{text-align:center}
+  .swapSlot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    margin:7px 0;padding:7px 13px;border-radius:12px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);
+    color:#eef2ea;font-family:inherit}
+  .swapSlot:active{background:rgba(64,140,90,.35)}
+  .swapSlot:disabled{opacity:.55;cursor:default}
+  .swapSlot canvas{width:56px;height:42px;flex:none;pointer-events:none}
+  .swapSlot .swapName{font-weight:800;font-size:15px}
+  .swapSlot .swapSub{font-size:11.5px;color:#b9d8c2;line-height:1.45}
+  .monCard{-webkit-touch-callout:none}
+  .monMeta{font-size:12.5px;color:#b9beb2;line-height:1.65;margin:3px 0 8px}
+  .dot{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(255,255,255,.5)}
+  .miniBtn{min-height:42px;padding:0 13px;margin:2px 4px 2px 0;border-radius:9px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#eef2ea;font-size:13.5px;font-weight:700}
+  .miniBtn.primary{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
+  .miniBtn:disabled{opacity:.4}
+  #fusePreview{display:flex;gap:11px;align-items:center;background:rgba(10,24,20,.55);
+    border:1px solid rgba(143,227,174,.3);border-radius:12px;padding:9px}
+  .fusePrevMain{flex:1;min-width:0}
+  #fuseCanvas{background:radial-gradient(circle at 50% 65%,rgba(90,200,150,.28),rgba(0,0,0,.55));
+    border-radius:10px;flex:none}
+  .chip{display:inline-block;background:rgba(255,255,255,.09);border-radius:999px;
+    padding:3px 10px;font-size:12px;margin:2px 3px 2px 0}
+  .skillChoice{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .skillChoice button{flex:1;min-width:100px;min-height:44px;border-radius:10px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#eef2ea;font-size:13.5px;font-weight:700;padding:5px}
+  .skillChoice button.on{border-color:#8fe3ae;background:rgba(64,140,90,.35)}
+  #topBtns{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:8px;pointer-events:auto}
+  .iconBtn{width:42px;height:42px;border-radius:10px;border:1px solid rgba(232,230,223,.25);
+    background:rgba(8,10,11,.72);color:#e8e6df;font-size:17px;cursor:pointer}
+  /* boss HP: slim, under the objective */
+  #bossBar{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 44px);left:50%;
+    transform:translateX(-50%);width:min(88vw,460px);text-align:center;pointer-events:none}
+  #bossName{font-size:13px;font-weight:800;letter-spacing:.22em;color:#f2d8c8;
+    text-shadow:0 1px 6px #000}
+  #bossHpWrap{height:7px;border-radius:4px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(242,216,200,.4);overflow:hidden;margin-top:3px}
+  #bossHpFill{height:100%;width:100%;background:linear-gradient(90deg,#8a1f1f,#d84a3a);
+    transition:width .35s}
+  #bossWarn{font-size:12px;font-weight:800;color:#ffd9a0;text-shadow:0 1px 6px #000;
+    margin-top:3px;min-height:1.2em}
+  /* story / log / settings: dark readable panels, shown only when opened */
+  #storyScreen,#logScreen,#settingsScreen{z-index:14}
+  #storyCard{text-align:left}
+  #storyTitle,#warnTitle{font-size:13px;letter-spacing:.3em;color:#9fb4a8;text-align:center}
+  #storyBody{font-size:calc(17px*var(--text-scale));line-height:2;color:#fff;min-height:6.2em;
+    text-shadow:0 1px 4px #000;white-space:pre-wrap;margin:14px 2px 6px}
+  #storyBody b{color:#a8ecc0}
+  #logCard,#settingsCard{width:min(96vw,640px);margin:auto;text-align:left}
+  #logScreen,#settingsScreen{align-items:flex-start;overflow:auto}
+  .dexGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:10px;padding:4px 2px 10px}
+  .dexCard{background:rgba(16,24,22,.82);border:1px solid rgba(143,227,174,.22);
+    border-radius:12px;padding:10px 10px 8px;text-align:center;min-width:0}
+  .dexIcon{width:72px;height:54px}
+  .dexCard.unknown .dexIcon{filter:brightness(0) opacity(.5)}
+  .dexName{font-weight:800;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+  .dexStatus{display:inline-block;margin:3px 0 5px;padding:1px 9px;border-radius:99px;
+    font-size:11px;font-weight:800;background:#33413c;color:#b9d8c2}
+  .dexStatus.in{background:#2e7d4f;color:#eaffef}
+  .dexChips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:3px 0 5px}
+  .dexChip{padding:1px 8px;border-radius:99px;font-size:11px;line-height:1.5;
+    border:1px solid rgba(255,255,255,.25);color:#cfd6cc;background:rgba(255,255,255,.06)}
+  .dexChip.defeated{background:#2c4a66;color:#cfe8ff;border-color:#5b87ad}
+  .dexChip.owned{background:#2e7d4f;color:#eaffef;border-color:#57b47e}
+  .dexChip.fused{background:#5a3d7a;color:#ecdfff;border-color:#9a76c9}
+  .dexChip.held{background:#8a6a1f;color:#fff3d0;border-color:#d9b45c;font-weight:700}
+  .dexChip.undiscovered{color:#8a9184}
+  .dexAbil{font-size:11.5px;color:#8fe3ae;font-weight:700;line-height:1.4}
+  .dexDesc{font-size:12px;line-height:1.55;color:#c9cdc4;text-align:left;
+    margin:5px 0 2px;overflow-wrap:anywhere}
+  @media (max-height:500px){
+    .dexGrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+    .dexIcon{width:58px;height:44px}
+    .dexDesc{font-size:11.5px}
+  }
+  .logEntry{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);
+    border-radius:12px;padding:12px 14px;margin:10px 0}
+  .logEntry h3{margin:0 0 6px;font-size:15px;color:#eef2ea}
+  .logEntry p{margin:0;font-size:calc(14px*var(--text-scale));line-height:1.9;color:#e6e9df;
+    white-space:pre-wrap;text-shadow:0 1px 3px #000}
+  .logEntry.unread{opacity:.75}
+  .setRow{display:flex;align-items:center;gap:12px;padding:9px 2px;
+    border-bottom:1px solid rgba(255,255,255,.08);font-size:14.5px;color:#e6e9df}
+  .setRow .setLabel{flex:1;min-width:0}
+  .setRow .setLabel small{display:block;color:#9aa294;font-size:11.5px;line-height:1.5}
+  .setRow input[type=range]{width:min(42vw,210px);accent-color:#8fe3ae;height:32px}
+  .setVal{min-width:3.2em;text-align:right;font-weight:700;color:#cfe3d4}
+  .keyBtn{min-width:104px;min-height:42px;padding:0 12px;border-radius:10px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff;
+    font-size:14px;font-weight:800;font-family:inherit}
+  .keyBtn.listening{border-color:#ffd9a0;background:rgba(120,84,30,.5);color:#ffe9c4}
+  .segBtns{display:flex;gap:6px}
+  .segBtns button{min-height:40px;padding:0 14px;border-radius:10px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#eef2ea;
+    font-size:13.5px;font-weight:700;font-family:inherit}
+  .segBtns button.on{border-color:#8fe3ae;background:rgba(64,140,90,.4)}
+  .togBtn{min-width:76px;min-height:40px;border-radius:10px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#eef2ea;
+    font-size:13.5px;font-weight:800;font-family:inherit}
+  .togBtn.on{border-color:#8fe3ae;background:rgba(64,140,90,.4)}
+  #btnCloseSettings,#btnCloseLog{position:sticky;bottom:0;
+    box-shadow:0 -8px 18px rgba(0,0,0,.55)}
+  #btnCloseSettings,#btnCloseLog,#btnCloseSwap{min-height:56px}
+  /* ---------- touch controls ---------- */
+  #touchUI{position:fixed;inset:0;z-index:7;pointer-events:none}
+  #stickBase{position:absolute;left:22px;bottom:calc(70px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);
+    background:rgba(255,255,255,.05);pointer-events:auto;touch-action:none}
+  #stickKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;
+    background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4)}
+  #touchBtns{position:absolute;right:16px;bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;flex-direction:column;gap:11px;align-items:flex-end;pointer-events:auto}
+  .tBtn{min-width:78px;height:54px;padding:0 16px;border-radius:16px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(10,14,13,.68);color:#fff;font-size:15px;font-weight:700;cursor:pointer;touch-action:none}
+  .tBtn.on{background:rgba(64,140,90,.75)}
+  #btnInteract{border-color:rgba(143,227,174,.8);color:#c9ffd8}
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    padding:16px;background:radial-gradient(ellipse at 50% 40%,rgba(8,14,16,.5),rgba(1,2,4,.9))}
+  .card{width:min(94vw,540px);max-height:92dvh;overflow:auto;text-align:center;
+    background:rgba(9,13,14,.92);border:1px solid rgba(159,180,168,.35);border-radius:16px;padding:20px 24px 16px}
+  .card .kicker{font-size:11px;letter-spacing:.5em;color:#8fa89a}
+  .card h1{margin:8px 0 4px;font-size:clamp(25px,6.2vw,38px);letter-spacing:.07em;white-space:nowrap;font-weight:800;color:#eef2ea}
+  .card h2{margin:6px 0;font-size:clamp(24px,6vw,34px);letter-spacing:.1em}
+  .card p{line-height:1.65;font-size:14px;color:#d4d8cc;margin:8px 0;text-shadow:0 1px 3px #000}
+  .warn{color:#e8cf9a!important;border:1px solid rgba(232,207,154,.4);border-radius:10px;padding:7px 11px;font-size:13px!important}
+  .controls{text-align:left;font-size:13px;line-height:1.75;color:#c9cdc4;background:rgba(255,255,255,.04);
+    border-radius:10px;padding:8px 14px;margin:9px 0}
+  .controls b{color:#eef2ea}
+  .bigBtn{display:block;width:100%;min-height:52px;margin-top:11px;border:0;border-radius:12px;cursor:pointer;
+    background:#2e6b4a;color:#fff;font-size:18px;font-weight:800;letter-spacing:.08em}
+  .bigBtn:active{background:#3a8560}
+  .subBtn{display:block;width:100%;min-height:46px;margin-top:10px;border-radius:12px;cursor:pointer;
+    background:transparent;border:1px solid rgba(232,230,223,.35);color:#e8e6df;font-size:15px}
+  #errBox{position:fixed;left:10px;right:10px;bottom:10px;z-index:99;background:#5a1414;color:#fff;
+    padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5;white-space:pre-wrap}
+  /* ---------- title screen: the corridor at the end of the hall ---------- */
+  #titleScreen{padding:0;overflow:hidden;background:#020405;align-items:stretch;justify-content:flex-start}
+  #titleScene{position:absolute;inset:0;overflow:hidden;background:#020607}
+  #titleScene svg.corridor{width:100%;height:100%;display:block}
+  .titleWash,.titleGrain,.titleVignette{position:absolute;inset:0;pointer-events:none}
+  .titleWash{z-index:1;mix-blend-mode:screen;
+    background:radial-gradient(ellipse 48% 36% at 50% 28%,rgba(196,232,208,.22),transparent 70%);
+    animation:lightFlicker var(--flick-dur,16s) ease-in-out infinite}
+  @keyframes lightFlicker{0%,38%,52%,100%{opacity:.9}
+    45%{opacity:var(--flick-dip,.72)}78%{opacity:var(--flick-dip2,.8)}}
+  body.flicker-off{--flick-dip:.9;--flick-dip2:.9;--flick-dur:16s;--grain-op:.03}
+  body.flicker-weak{--flick-dip:.7;--flick-dip2:.78;--flick-dur:16s;--grain-op:.045}
+  body.flicker-normal{--flick-dip:.5;--flick-dip2:.62;--flick-dur:11s;--grain-op:.06}
+  body.flicker-strong{--flick-dip:.32;--flick-dip2:.45;--flick-dur:8s;--grain-op:.075}
+  body.flicker-off .titleWash,body.flicker-off .flickerTube{animation:none}
+  .titleGrain{z-index:1;inset:-48px;opacity:var(--grain-op,.045);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='240' height='240' filter='url(%23n)' opacity='0.6'/></svg>");
+    animation:grainJitter 2.4s steps(1,end) infinite}
+  @keyframes grainJitter{0%{transform:translate(0,0)}25%{transform:translate(-14px,9px)}
+    50%{transform:translate(11px,-13px)}75%{transform:translate(-7px,-6px)}100%{transform:translate(0,0)}}
+  .titleVignette{z-index:1;
+    background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(0,0,0,.55) 82%,rgba(0,0,0,.92) 100%),
+      linear-gradient(180deg,rgba(0,0,0,.55),transparent 26%,transparent 62%,rgba(0,0,0,.5))}
+  .ghostFigure{transform-box:fill-box;transform-origin:50% 100%;
+    animation:ghostIn 2.2s ease-out both,ghostSway 6.5s ease-in-out 2.2s infinite alternate}
+  @keyframes ghostIn{from{opacity:0}to{opacity:.92}}
+  @keyframes ghostSway{from{transform:translateX(-5px) rotate(-.6deg)}
+    to{transform:translateX(6px) rotate(.7deg)}}
+  .ghostEyes{animation:eyeGlow 5s ease-in-out infinite}
+  @keyframes eyeGlow{0%,100%{opacity:.55}50%{opacity:1}}
+  .flickerTube{animation:tubeFlicker var(--flick-dur,16s) ease-in-out infinite}
+  @keyframes tubeFlicker{0%,38%,52%,100%{opacity:1}
+    45%{opacity:var(--flick-dip,.72)}78%{opacity:var(--flick-dip2,.8)}}
+  .fogBand{transform-box:fill-box;animation:fogDrift 16s ease-in-out infinite alternate}
+  .fogBand.f2{animation-duration:23s;animation-direction:alternate-reverse}
+  @keyframes fogDrift{from{transform:translateX(-46px)}to{transform:translateX(52px)}}
+  #titleScreen .card{position:relative;z-index:2;width:100%;height:100dvh;max-height:none;
+    display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;text-align:center;
+    background:transparent;border:0;border-radius:0;padding:0}
+  .titleHero{position:relative;flex:none;padding:max(20px,env(safe-area-inset-top)) 16px 0}
+  #titleScreen .kicker{font-size:11px;letter-spacing:.55em;text-indent:.55em;color:#93a89b;
+    text-shadow:0 2px 10px #000;animation:heroFade .9s .1s both}
+  #titleScreen h1{margin:10px 0 8px;white-space:nowrap;font-weight:800;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","MS PMincho",serif;
+    font-size:clamp(28px,6.6vw,70px);--title-ls:.07em;letter-spacing:var(--title-ls);color:#eae5d8;
+    text-shadow:0 0 22px rgba(190,220,200,.28),0 4px 26px rgba(0,0,0,.95),0 2px 4px #000;
+    animation:titleReveal 1.7s .25s both,titleFlicker 14s 3.4s ease-in-out infinite}
+  #titleScreen h1 .blood{color:#c04545;text-shadow:0 0 20px rgba(160,30,30,.55),0 4px 26px rgba(0,0,0,.95)}
+  @keyframes titleReveal{0%{opacity:0;filter:blur(16px);letter-spacing:.22em}
+    55%{opacity:.75;filter:blur(5px)}100%{opacity:1;filter:blur(0);letter-spacing:var(--title-ls,.07em)}}
+  @keyframes titleFlicker{0%,88%,100%{opacity:1}94%{opacity:var(--flick-dip,.72)}}
+  @keyframes heroFade{from{opacity:0}to{opacity:1}}
+  .titleSub{display:flex;align-items:center;justify-content:center;gap:14px;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    font-size:clamp(14px,2.6vw,21px);letter-spacing:.3em;text-indent:.3em;color:#b9d2c0;
+    text-shadow:0 2px 12px #000;animation:heroFade 1.1s .95s both}
+  .titleSub::before,.titleSub::after{content:"";height:1px;width:min(16vw,130px);
+    background:linear-gradient(90deg,transparent,rgba(185,210,192,.65))}
+  .titleSub::after{background:linear-gradient(90deg,rgba(185,210,192,.65),transparent)}
+  .titleStamp{position:absolute;right:clamp(10px,5vw,72px);top:max(22px,env(safe-area-inset-top));
+    writing-mode:vertical-rl;padding:8px 5px;border:2px solid rgba(178,52,52,.85);border-radius:4px;
+    color:#d98a8a;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800;
+    font-size:15px;letter-spacing:.34em;transform:rotate(4deg);background:rgba(60,8,8,.28);
+    text-shadow:0 1px 6px #000;animation:heroFade 1s 1.25s both}
+  .titleSpacer{position:relative;flex:1 1 auto;min-height:34px}
+  .titleSlimeWrap{position:absolute;left:clamp(14px,5vw,72px);bottom:-8px;z-index:3;
+    width:clamp(104px,13vw,168px);pointer-events:none;animation:slimeIn .8s 1s both}
+  @keyframes slimeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .titleSlimeWrap svg{width:100%;height:auto;display:block;overflow:visible;
+    filter:drop-shadow(0 0 18px rgba(64,180,255,.45)) drop-shadow(0 10px 14px rgba(0,0,0,.65))}
+  .slimeSquash{transform-box:fill-box;transform-origin:50% 100%;
+    animation:slimeSquash 2.7s ease-in-out infinite}
+  @keyframes slimeSquash{0%,100%{transform:scale(1,1)}30%{transform:scale(1.05,.93)}
+    55%{transform:scale(.97,1.05)}75%{transform:scale(1.02,.98)}}
+  .slimeEye{transform-box:fill-box;transform-origin:center;animation:slimeBlink 4.9s steps(1,end) infinite}
+  @keyframes slimeBlink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97%{transform:scaleY(1)}}
+  .slimeBubble{display:none;position:absolute;left:74%;bottom:76%;width:max-content;max-width:230px;
+    background:rgba(242,248,240,.94);color:#17301f;border-radius:14px;padding:7px 11px;
+    font-size:12.5px;font-weight:800;line-height:1.5;text-align:left;
+    box-shadow:0 8px 22px rgba(0,0,0,.5);animation:heroFade .8s 1.7s both}
+  .slimeBubble::after{content:"";position:absolute;left:16px;bottom:-7px;
+    border:8px solid transparent;border-top-color:rgba(242,248,240,.94);border-bottom:0}
+  .titleMenu{flex:none;position:relative;
+    background:linear-gradient(180deg,rgba(6,11,12,.86),rgba(3,6,7,.95));
+    border-top:1px solid rgba(185,210,192,.28);backdrop-filter:blur(10px);
+    box-shadow:0 -20px 54px rgba(0,0,0,.6);
+    padding:15px clamp(14px,4vw,40px) calc(13px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    animation:menuIn .9s 1.05s both}
+  @keyframes menuIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+  .titleMenuInner{max-width:1060px;margin:0 auto;display:grid;
+    grid-template-columns:1.05fr .95fr;gap:4px 30px;text-align:left}
+  .titleMenuMinimal{max-width:440px;display:block;text-align:center}
+  .titleMenuMinimal .warn{margin:8px 0 0;font-size:12px!important;padding:5px 10px}
+  .titleMenuMinimal .bigBtn{margin-top:0}
+  .titleMenuLeft,.titleMenuRight{min-width:0}
+  #titleScreen .titleDesc{margin:0;font-size:14px;line-height:1.78;color:#d9dcd0;text-shadow:0 1px 4px #000}
+  #titleScreen .titleDesc b{color:#a8ecc0}
+  #titleScreen .warn{margin:10px 0 0;background:rgba(50,38,12,.35)}
+  .scareLabel{font-size:12px;letter-spacing:.3em;color:#9fb4a8;margin-top:11px}
+  #titleScreen .skillChoice{margin:7px 0 0}
+  #titleScreen .skillChoice button{background:rgba(255,255,255,.05);color:#eef2ea}
+  #titleScreen .skillChoice button.on{border-color:#8fe3ae;background:rgba(64,140,90,.34);
+    box-shadow:0 0 0 1px rgba(143,227,174,.5)}
+  #titleScreen .controls{margin:0;background:rgba(255,255,255,.045);
+    border:1px solid rgba(255,255,255,.08)}
+  .titleStartRow{display:flex;gap:8px}
+  .titleStartRow .bigBtn{flex:1;margin-top:0;min-width:0}
+  .titleStartRow #btnContinue{flex:1.35}
+  #btnStart,#btnContinue{background:linear-gradient(180deg,#82222d,#541118);
+    border:1px solid rgba(224,120,120,.55);letter-spacing:.14em;
+    box-shadow:0 8px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+  #btnStart:hover,#btnContinue:hover{background:linear-gradient(180deg,#942833,#63161f)}
+  #btnStart:active,#btnContinue:active{background:#471016}
+  #titleClearStars{margin:8px auto 0;width:max-content;max-width:100%;
+    display:grid;gap:2px}
+  .clearRow{display:flex;align-items:center;gap:10px;font-size:12.5px;
+    color:#c9d8cc;text-shadow:0 1px 4px #000}
+  .clearMode{min-width:7.2em;text-align:right;font-weight:700}
+  .clearStars{display:flex;gap:12px}
+  .clearStar{display:flex;flex-direction:column;align-items:center;
+    font-size:19px;line-height:1;color:rgba(220,230,220,.28)}
+  .clearStar small{font-size:9px;font-weight:700;margin-top:1px;
+    color:rgba(201,216,204,.55)}
+  .clearStar.done{color:#ffd66e;text-shadow:0 0 10px rgba(255,214,110,.75)}
+  .clearStar.done small{color:#ffe9a8}
+  .starGlyph{position:relative;display:inline-block}
+  .starHalf{position:absolute;left:0;top:0;width:50%;overflow:hidden;
+    color:#ffd66e;text-shadow:0 0 10px rgba(255,214,110,.75)}
+  .clearStar.halfR .starHalf{left:auto;right:0;width:50%;
+    direction:rtl;text-align:right}
+  .clearStar.half small{color:#ffe9a8}
+  .clearRow.allClear .clearStar{animation:starGlow 2.8s ease-in-out infinite}
+  @keyframes starGlow{0%,100%{text-shadow:0 0 6px rgba(255,214,110,.45)}
+    50%{text-shadow:0 0 16px rgba(255,224,150,.95)}}
+  body.flicker-off .clearRow.allClear .clearStar{animation:none}
+  @media (prefers-reduced-motion:reduce){
+    .clearRow.allClear .clearStar{animation:none}}
+  #titleTrueHint{margin:7px 0 0;font-size:12px;color:#ffe9a8;
+    text-shadow:0 1px 4px #000}
+  #leaveHint{font-size:13.5px;font-weight:700;color:#6a5a2e;margin-top:8px}
+  #freshConfirmScreen{z-index:48;background:rgba(1,2,4,.72)}
+  #freshConfirmCard{width:min(92vw,440px)}
+  #freshConfirmBody{font-size:15px;line-height:1.8;color:#eef2ea}
+  .titleSaveInfo{margin:7px 0 0;font-size:12.5px;color:#b9d2c0;text-align:center;
+    text-shadow:0 1px 4px #000}
+  #titleScreen .subBtn{background:rgba(255,255,255,.055);margin-top:8px}
+  #titleScreen button:focus-visible{outline:2px solid #8fe3ae;outline-offset:2px}
+  .titleNote{font-size:12px;color:#9aa294;margin:8px 0 0;text-align:center}
+  /* ---------- ending scene: three distances ---------- */
+  .endScene{position:relative;height:214px;margin:12px 0 6px;border-radius:14px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.16);
+    background:radial-gradient(ellipse 72% 95% at 50% 36%,#f4daa6 0,#cda96f 34%,#5f5849 63%,#161a18 100%)}
+  .endScene.end-bad1{background:radial-gradient(ellipse 72% 95% at 50% 36%,#d9c69c 0,#8d7c5e 36%,#3b3934 66%,#0f1110 100%)}
+  .endScene.end-bad2{background:radial-gradient(ellipse 72% 95% at 50% 36%,#e8d4ac 0,#ab946d 36%,#4e514b 66%,#131716 100%)}
+  .endScene::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,rgba(8,10,10,.88) 0 7%,transparent 16% 84%,rgba(8,10,10,.88) 93% 100%),
+      linear-gradient(180deg,rgba(8,10,10,.55),transparent 24%)}
+  .endScene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(10,12,11,.72))}
+  .endHero{position:absolute;left:calc(50% - 92px);bottom:30px;width:88px;height:168px;z-index:2;
+    filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+  .endCompanion{position:absolute;z-index:3;pointer-events:none;animation:companionIn 1.1s .25s both}
+  @keyframes companionIn{from{opacity:0}to{opacity:1}}
+  .endCompanion svg{width:100%;height:auto;display:block;overflow:visible}
+  .end-good .endCompanion{left:calc(50% - 34px);bottom:138px;width:72px}
+  .end-bad1 .endHero{left:calc(50% - 106px)}
+  .end-bad1 .endCompanion{left:calc(50% + 24px);bottom:24px;width:124px}
+  .end-bad2 .endHero{left:calc(50% - 102px)}
+  .end-bad2 .endCompanion{right:4%;bottom:26px;width:62px}
+  .endCompanion .nareArt{display:none}
+  .end-bad1 .endCompanion .nareArt{display:block}
+  .end-bad1 .endCompanion .slimeArt{display:none}
+  .endCompanion .slimeBack{display:none}
+  .end-bad2 .endCompanion .slimeFace{display:none}
+  .end-bad2 .endCompanion .slimeBack{display:block}
+  .nareOoze{transform-box:fill-box;transform-origin:50% 100%;
+    animation:nareOoze 4.6s ease-in-out infinite}
+  @keyframes nareOoze{0%,100%{transform:scale(1,1)}50%{transform:scale(1.045,.94)}}
+  .endGap{position:absolute;z-index:1;left:calc(50% - 2px);right:calc(4% + 64px);bottom:44px;
+    border-top:2px dashed rgba(255,255,255,.38);display:none}
+  .end-bad2 .endGap{display:block}
+  .endSpark{position:absolute;z-index:3;left:calc(50% + 30px);bottom:176px;color:#fff3c4;
+    font-size:17px;letter-spacing:.5em;text-shadow:0 0 10px #ffd977;display:none;
+    animation:sparkTwinkle 1.8s ease-in-out infinite alternate}
+  .end-good .endSpark{display:block}
+  @keyframes sparkTwinkle{from{opacity:.35;transform:translateY(2px)}to{opacity:1;transform:none}}
+  .endBubble{position:absolute;z-index:4;background:rgba(242,248,240,.95);color:#17301f;
+    border-radius:13px;padding:6px 11px;font-size:13px;font-weight:800;white-space:nowrap;
+    box-shadow:0 8px 20px rgba(0,0,0,.4)}
+  .end-good .endBubble{left:calc(50% + 40px);bottom:168px}
+  .end-bad2 .endBubble{right:calc(4% + 50px);bottom:100px;background:rgba(238,238,232,.9);color:#4a4d48}
+  .end-bad1 .endBubble{display:none}
+  #endSceneCaption,.endCaption{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:9px;
+    width:max-content;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    background:rgba(0,0,0,.74);color:#fff;border-radius:999px;padding:5px 15px;
+    font-size:13.5px;font-weight:700;text-shadow:0 1px 3px #000}
+  .end-bad1 #endSceneCaption,.end-bad1 .endCaption{color:#e8dcc8;letter-spacing:.06em}
+  /* leave-hospital: post-clear exit button, walk-out whiteout, tableau */
+  #btnLeaveHospital{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(128px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    min-height:56px;padding:0 30px;border:0;border-radius:999px;cursor:pointer;
+    background:#2e7d4f;color:#fff;font-size:17px;font-weight:800;font-family:inherit;
+    pointer-events:auto;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  #btnLeaveHospital:active{background:#3a8560}
+  #whiteout{position:fixed;inset:0;background:#fff8ec;opacity:0;pointer-events:none;z-index:30}
+  #leaveScreen{z-index:31;background:radial-gradient(ellipse at 50% 38%,#fff6e2,#e8d9b8 62%,#b8a888);
+    opacity:0;transition:opacity .9s}
+  #leaveScreen.show{opacity:1}
+  #leaveCard{background:transparent;border:0;box-shadow:none;color:#2c2a24}
+  #leaveLine{font-size:16px;line-height:1.9;color:#33302a;text-shadow:none;white-space:pre-wrap}
+  #leaveStats{font-size:15px;font-weight:800;color:#4a4438;letter-spacing:.04em;
+    margin-top:10px;text-shadow:none}
+  .endScene.end-true{background:radial-gradient(ellipse 78% 100% at 50% 34%,#fff3cf 0,#ecd29a 38%,#8a7a5c 68%,#24201a 100%)}
+  .endScene.end-true #leaveCaption{color:#ffe9b0;letter-spacing:.08em}
+  .windowSpirits{position:absolute;inset:0;z-index:1;display:none;pointer-events:none}
+  .end-true .windowSpirits{display:block;animation:companionIn 1.6s .3s both}
+  .windowSpirits svg{width:100%;height:100%;display:block}
+  .end-true.end-bad1 .windowSpirits{filter:brightness(.62) contrast(1.25)}
+  .end-true.end-bad2 .windowSpirits{opacity:.55;transform:scale(.94);transform-origin:50% 40%}
+  @media (max-width:760px){
+    .titleMenuInner{grid-template-columns:1fr;gap:0}
+    .titleMenuRight{margin-top:9px}
+    .slimeBubble{display:none}
+    .titleStamp{display:none}
+    /* lift the corridor so the ghost stands in the visible strip above the menu */
+    #titleScene svg.corridor{transform:translateY(-17%);transform-origin:50% 0}
+    .titleHero{padding-top:max(12px,env(safe-area-inset-top))}
+    #titleScreen h1{font-size:clamp(23px,7vw,30px);--title-ls:.02em;margin:7px 0 6px}
+    .titleSub{font-size:13px;letter-spacing:.16em;text-indent:.16em;white-space:nowrap;gap:9px}
+    .titleSub::before,.titleSub::after{width:7vw}
+    .titleSpacer{min-height:56px}
+    .titleSlimeWrap{width:92px;bottom:-8px}
+    .titleMenu{padding-top:12px}
+    #titleScreen .titleDesc{font-size:12.5px;line-height:1.58}
+    #titleScreen .warn{font-size:12px!important;padding:6px 9px;margin-top:8px;line-height:1.55}
+    .scareLabel{margin-top:8px;font-size:11px}
+    #titleScreen .skillChoice button{min-height:40px;font-size:12.5px;padding:3px}
+    #titleScreen .controls{font-size:11.5px;line-height:1.55;padding:7px 10px}
+    #btnStart{min-height:48px;margin-top:9px;font-size:17px}
+    #titleScreen .subBtn{min-height:42px;margin-top:7px}
+    .titleNote{margin-top:6px}
+    .endScene{height:188px}
+    .endHero{left:calc(50% - 84px);width:78px;height:150px}
+    .end-good .endCompanion{bottom:124px;width:64px}
+    .end-good .endBubble{bottom:152px;left:calc(50% + 32px)}
+    .endSpark{bottom:158px}
+    .end-bad1 .endCompanion{width:116px}
+  }
+  @media (max-height:560px){
+    .titleHero{padding-top:8px}
+    #titleScreen h1{font-size:clamp(24px,5vw,38px);margin:4px 0}
+    .titleSpacer{min-height:16px}
+    .titleSlimeWrap{width:96px}
+    #titleClearStars{grid-template-columns:1fr 1fr;column-gap:22px;
+      margin-top:5px}
+    .clearRow{font-size:11.5px;gap:7px}
+    .clearMode{min-width:6.4em}
+    .clearStars{gap:9px}
+    .clearStar{font-size:15px}
+    .clearStar small{font-size:8px}
+    #titleTrueHint{margin-top:4px;font-size:11px}
+  }
+  /* after the true end: no spirit in the corridor, the partner slime
+     sits big in the centre and can be petted */
+  #titleScreen.true-cleared .ghostFigure{display:none}
+  #titleScreen.true-cleared .titleWash{animation:none;opacity:.9}
+  #titleScreen.true-cleared .flickerTube{animation:none}
+  #titleScreen.true-cleared .titleGrain{animation:none;opacity:.035}
+  #titleScreen.true-cleared h1{animation:titleReveal 1.7s .25s both}
+  #titleScreen.true-cleared .titleSlimeWrap{left:50%;bottom:2px;
+    width:min(280px,36vw,42svh);transform:translateX(-50%);
+    pointer-events:auto;cursor:pointer;touch-action:none;animation:none;
+    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  #titleScreen.true-cleared .titleSlimeWrap:focus-visible{outline:2px solid #8fe3ae;
+    outline-offset:4px;border-radius:50%}
+  #titleScreen.true-cleared .slimeBubble{display:block;left:50%;bottom:104%;
+    transform:translateX(-50%);max-width:min(86vw,330px);text-align:center;
+    font-size:14px;padding:9px 14px;animation:none}
+  #titleScreen.true-cleared .slimeBubble::after{left:50%;margin-left:-8px}
+  #titleScreen.true-cleared .titleSlimeWrap.petting svg{animation:petSquash .55s ease}
+  @keyframes petSquash{0%{transform:scale(1,1)}30%{transform:scale(1.14,.8)}
+    55%{transform:scale(.94,1.12) translateY(-9px)}75%{transform:scale(1.05,.94)}
+    100%{transform:scale(1,1)}}
+  @media (prefers-reduced-motion:reduce){
+    #titleScreen *,#titleScene *,.endScene *{animation:none!important}
+    #titleScreen h1,.titleSub,.titleMenu,.titleSlimeWrap,.slimeBubble{opacity:1!important;filter:none!important}
+  }
+  /* page-turning nav: back / next / skip */
+  .pageNav{display:flex;gap:8px;margin-top:12px}
+  .pageNav .bigBtn{flex:1.7;margin-top:0;min-height:52px}
+  .pageNav .backBtn{flex:1;margin-top:0;min-height:52px;font-size:15.5px;font-weight:700;
+    background:rgba(255,255,255,.06)}
+  .pageNav .backBtn:disabled{opacity:.32;cursor:default}
+  .pageNav+.subBtn{min-height:46px;margin-top:8px}
+  /* ability details, shared by dock / dex / party / recruit / fusion */
+  .abLine{line-height:1.6}
+  .abName{color:#a8ecc0;font-weight:800}
+  .rangeLine{color:#cfe3d4;line-height:1.6}
+  .dexAbility{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);
+    font-size:13.5px;color:#e6e9df;line-height:1.65}
+  /* selected-monster detail: display only. The panel itself never takes
+     clicks/taps (only its small close button does) and sits clear above
+     the dock, so 配置/回収, the stick and 調べる stay usable. Once opened
+     by long-press it stays fully shown while the player stands still;
+     movement, a dock tap, or the close button dismisses it. */
+  #selectedDetail{position:absolute;left:50%;transform:translateX(-50%) translateY(6px);
+    transform-origin:50% 100%;
+    bottom:calc(var(--sab,0px) + var(--dock-y,0px) + var(--dock-h,106px) + 46px);
+    width:min(72vw,400px);pointer-events:none;opacity:0;
+    transition:opacity .35s,transform .35s;
+    background:rgba(6,12,10,.84);border:1px solid rgba(143,227,174,.38);border-radius:13px;
+    padding:8px 58px 9px 13px;font-size:12px;color:#e8eee4;text-shadow:0 1px 3px #000;
+    box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #selectedDetail *{pointer-events:none}
+  #selectedDetail.show{opacity:1;transform:translateX(-50%)}
+  #selectedDetail.show.mini{opacity:.55;transform:translateX(-50%) scale(.88)}
+  #selectedDetail .detailMini{display:none}
+  #selectedDetail.mini .detailFull{display:none}
+  #selectedDetail.mini .detailMini{display:block;color:#c9ffd8;font-weight:700}
+  #btnCloseDetail{position:absolute;top:4px;right:4px;width:48px;height:48px;
+    border-radius:50%;border:1px solid rgba(232,230,223,.35);
+    background:rgba(255,255,255,.08);color:#e8e6df;font-size:20px;line-height:1;
+    cursor:pointer;pointer-events:auto!important;font-family:inherit;padding:0}
+  #selectedDetail.mini #btnCloseDetail{display:none}
+  #selectedDetail:not(.show) #btnCloseDetail{pointer-events:none!important}
+  .selDetailHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:3px}
+  .selDetailHead b{font-size:15px;color:#fff}
+  .selDetailHead span{font-size:11.5px;font-weight:800;color:#8fe3ae}
+  #recruitSub .abLine{color:#eef2ea}
+  @media (max-width:640px){
+    /* clear of the dock + stamina bar; stick / touch buttons render above
+       the HUD, and the panel is click-through, so nothing is blocked */
+    #selectedDetail{bottom:calc(var(--sab,0px) + var(--dock-y,0px) + var(--dock-h,106px) + 46px);
+      width:min(76vw,360px);font-size:11.5px;padding:7px 56px 8px 11px}
+  }
+  @media (max-width:900px){
+  #staminaWrap{left:50%;transform:translateX(-50%);width:min(46vw,240px);
+    bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))} }
+  @media (pointer:coarse){.recruitBtn small{display:none}}
+  @media (max-width:640px){
+  .card{padding:16px 16px 14px}.card h1{font-size:23px;letter-spacing:.03em}.card p{font-size:13px;line-height:1.6;margin:7px 0}
+  .controls{font-size:12px;line-height:1.65;padding:8px 12px;margin:8px 0}
+  .bigBtn{min-height:50px;margin-top:10px}
+  #objective{top:52px;max-width:calc(100vw - 16px)}
+  #objective.big #objectiveText{font-size:15px}
+  #bossBar{top:calc(max(8px,env(safe-area-inset-top)) + 92px)}
+  #abilityBar{top:104px}
+  #selectedBar{bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:calc(100vw - 12px);padding:6px;gap:6px}
+  #handDock{flex:1;gap:6px;min-width:0}
+  .handSlot{flex:1;width:auto;min-width:0;padding:3px 2px 5px}
+  .handSlot canvas{width:34px;height:26px}
+  .handSlot .slotName{font-size:11px;max-width:100%}
+  .handSlot .slotAbil{font-size:9.5px;max-width:100%}
+  #btnDeploy{min-height:44px;padding:0 11px;font-size:14.5px}
+  #staminaWrap{left:50%;transform:translateX(-50%);width:38vw;
+    bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #stickBase{bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #touchBtns{bottom:calc(124px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #safeChip{bottom:calc(222px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+
+  /* ================= mobile / foldable optimization layer =================
+     Safe areas on all four sides, svh-stable layout (Safari URL bar
+     showing/hiding must not hide or jump the bottom UI), 48px+ tap
+     targets, scrollable panels that actually scroll by touch, and
+     layouts for portrait, landscape, short screens and the iPhone
+     Duo outer (466x678) / inner (626x890, 890x626) sizes. */
+  :root{
+    --sat:env(safe-area-inset-top,0px);
+    --sar:env(safe-area-inset-right,0px);
+    --sal:env(safe-area-inset-left,0px);
+    --sab:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    --dock-h:106px;
+    --stick-size:124px;--stick-x:0px;--stick-y:0px;--stick-opacity:.92;
+    --dock-x:0px;--dock-y:0px;--dock-scale:1;--dock-opacity:.86;
+  }
+  html,body{height:100vh;height:100svh;overscroll-behavior:none;
+    -webkit-touch-callout:none;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI",
+      "Noto Sans JP","Noto Sans CJK JP","Malgun Gothic","Segoe UI",system-ui,sans-serif}
+  #game{height:100vh;height:100svh;overflow:hidden}
+  #game canvas{touch-action:none}
+  button,input{touch-action:manipulation}
+  button{overflow-wrap:break-word}
+  #hud,#touchUI{height:100vh;height:100svh}
+  .overlay{height:100vh;height:100svh;
+    padding:calc(var(--sat) + 10px) calc(var(--sar) + 10px)
+            calc(var(--sab) + 10px) calc(var(--sal) + 10px)}
+  .card{max-width:calc(100vw - var(--sal) - var(--sar) - 20px);
+    max-height:100%;overflow:auto;overscroll-behavior:contain;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  .card h1,.card h2{white-space:normal;overflow-wrap:break-word;line-height:1.25}
+  #partyScreen,#logScreen,#settingsScreen{overflow:hidden}
+  #partyCard,#logCard,#settingsCard{max-height:100%}
+  #titleScreen{padding:0}
+  #titleScreen .card{height:100vh;height:100svh;touch-action:pan-y;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .titleMenu{padding-left:calc(clamp(14px,4vw,40px) + var(--sal));
+    padding-right:calc(clamp(14px,4vw,40px) + var(--sar));
+    padding-bottom:calc(13px + var(--sab))}
+  .titleHero{padding-top:calc(var(--sat) + 16px);
+    padding-left:calc(16px + var(--sal));padding-right:calc(16px + var(--sar))}
+  #titleScreen h1{white-space:normal;overflow-wrap:break-word;line-height:1.18}
+  body.lang-long #titleScreen h1{font-size:clamp(22px,5.4vw,52px);letter-spacing:.02em}
+  body.lang-long .titleSub{letter-spacing:.12em;text-indent:.12em;white-space:normal;text-align:center}
+  .bigBtn{min-height:54px;white-space:normal;line-height:1.25;padding:8px 14px}
+  .subBtn{min-height:50px;white-space:normal;line-height:1.25;padding:7px 12px}
+  .miniBtn{min-height:48px;white-space:normal;line-height:1.25}
+  .tabBtn{min-height:50px;padding:6px 16px;white-space:normal;line-height:1.25}
+  .segBtns button,.togBtn,.keyBtn{min-height:48px;white-space:normal;line-height:1.25}
+  .skillChoice button{min-height:48px}
+  .swapSlot{min-height:64px}
+  .recruitBtn{min-height:60px;white-space:normal;line-height:1.25}
+  .iconBtn{width:48px;height:48px;flex:none}
+  #topBtns{position:fixed;left:auto;top:calc(var(--sat) + 8px);right:calc(var(--sar) + 10px);gap:8px;z-index:6}
+  #standbyChip{top:calc(var(--sat) + 8px);left:calc(var(--sal) + 10px);
+    min-height:40px;max-width:calc(100vw - var(--sal) - var(--sar) - 236px);
+    white-space:normal;line-height:1.3;padding:5px 11px}
+  #objective{top:calc(var(--sat) + 8px);
+    max-width:min(calc(100vw - var(--sal) - var(--sar) - 16px),620px)}
+  #bossBar{top:calc(var(--sat) + 52px);
+    width:min(calc(100vw - var(--sal) - var(--sar) - 24px),460px)}
+  #abilityBar{top:calc(var(--sat) + 56px);left:calc(var(--sal) + 10px);max-width:52vw}
+  .abChip{white-space:normal;line-height:1.35}
+  #warnIcon{left:calc(var(--sal) + 10px);max-width:62vw;white-space:normal;line-height:1.35}
+  #toast{max-width:min(calc(100vw - var(--sal) - var(--sar) - 24px),520px);
+    white-space:normal;overflow-wrap:break-word}
+  #prompt{white-space:normal;overflow-wrap:break-word;
+    max-width:min(calc(100vw - var(--sal) - var(--sar) - 24px),560px)}
+  #safeChip{max-width:min(88vw,520px);white-space:normal;text-align:center;line-height:1.35}
+  #hideText{width:min(calc(100vw - var(--sal) - var(--sar) - 24px),520px);max-width:calc(100vw - var(--sal) - var(--sar) - 24px);white-space:normal;overflow-wrap:break-word;text-align:center;line-height:1.45}
+  /* dock: never under the home indicator / side insets, labels wrap
+     instead of ellipsising in long languages */
+  #selectedBar{position:fixed;top:auto;left:50%;bottom:calc(var(--sab) + 8px);
+    opacity:var(--dock-opacity);z-index:6;transform-origin:50% 100%;
+    transform:translateX(calc(-50% + var(--dock-x))) translateY(calc(-1 * var(--dock-y))) scale(var(--dock-scale));
+    width:min(calc(100vw - var(--sal) - var(--sar) - 12px),540px)}
+  #selectedBar.active,#selectedBar:hover,#selectedBar:focus-within{
+    opacity:min(1,calc(var(--dock-opacity) + .14))}
+  #handDock{flex:1;min-width:0}
+  .handSlot{min-height:80px;min-width:0;flex:1 1 0;width:auto}
+  .handSlot .slotName{white-space:normal;overflow:visible;text-overflow:clip;
+    line-height:1.15;max-width:100%;overflow-wrap:break-word}
+  .handSlot .slotAbil{max-width:100%;overflow-wrap:break-word;line-height:1.2}
+  body.lang-long .handSlot .slotName{font-size:10.5px}
+  body.lang-long .handSlot .slotAbil{font-size:9px}
+  #btnDeploy{min-height:56px;white-space:normal;line-height:1.18;
+    flex:0 1 112px;padding:6px 10px}
+  #staminaWrap{left:50%;z-index:5;pointer-events:none;
+    transform:translateX(calc(-50% + var(--dock-x)));
+    bottom:calc(var(--sab) + var(--dock-y) + var(--dock-h) + 10px);
+    width:min(230px,54vw)}
+  #selectedDetail{width:min(calc(100vw - var(--sal) - var(--sar) - 24px),430px);
+    overflow-wrap:break-word}
+  #btnLeaveHospital{bottom:calc(var(--sab) + var(--dock-h) + 14px);
+    max-width:min(calc(100vw - var(--sal) - var(--sar) - 32px),460px);
+    white-space:normal;line-height:1.25;padding:10px 26px}
+  /* touch controls: stick geometry is driven by the settings vars;
+     offsets are clamped so the stick can never reach the button
+     column on the opposite side, the dock, or off-screen */
+  #stickZone{position:fixed;top:0;left:0;z-index:4;width:54%;height:100vh;height:100svh;
+    pointer-events:auto;touch-action:none}
+  body.stick-right #stickZone{left:auto;right:0}
+  #stickBase{width:var(--stick-size);height:var(--stick-size);
+    left:min(calc(var(--sal) + 16px + var(--stick-x)),
+             calc(100vw - var(--sar) - var(--stick-size) - 118px));
+    right:auto;
+    bottom:min(calc(var(--sab) + var(--dock-h) + 12px + var(--stick-y)),46svh);
+    opacity:var(--stick-opacity)}
+  body.stick-right #stickBase{left:auto;
+    right:min(calc(var(--sar) + 16px + var(--stick-x)),
+              calc(100vw - var(--sal) - var(--stick-size) - 118px))}
+  #stickBase::before{content:"";position:absolute;inset:-18px -18px 0 -18px;border-radius:50%}
+  #stickBase.active{opacity:1;border-color:rgba(143,227,174,.75);
+    background:rgba(64,140,90,.16)}
+  #stickKnob{width:45%;height:45%;margin:0;transform:translate(-50%,-50%);
+    left:50%;top:50%}
+  #touchBtns{right:calc(var(--sar) + 14px);left:auto;align-items:flex-end;
+    bottom:calc(var(--sab) + var(--dock-h) + 10px)}
+  body.stick-right #touchBtns{right:auto;left:calc(var(--sal) + 14px);align-items:flex-start}
+  .tBtn{width:94px;min-height:56px;height:auto;padding:7px 8px;
+    white-space:normal;line-height:1.18;overflow-wrap:break-word}
+  #btnInteract{min-height:66px}
+  .tBtn.ready{border-color:#8fe3ae;background:rgba(46,125,79,.82);
+    box-shadow:0 0 0 3px rgba(143,227,174,.28)}
+  .tBtn.dim{opacity:.52}
+  .handSlot.pressing{background:rgba(143,227,174,.3)}
+  /* settings: rows wrap, sliders get a real touch height */
+  .setRow{flex-wrap:wrap;row-gap:4px}
+  .setRow .setLabel{flex:1 1 150px}
+  .setRow input[type=range]{flex:1 1 150px;width:auto;min-width:130px;height:48px;
+    touch-action:pan-y}
+  .segBtns{flex-wrap:wrap}
+  .langGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:10px 0}
+  .langGrid button{min-height:54px;padding:8px 10px;border-radius:12px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);
+    color:#eef2ea;font-size:16px;font-weight:700;font-family:inherit;line-height:1.25}
+  .langGrid button.on{border-color:#8fe3ae;background:rgba(64,140,90,.4)}
+  .langGrid button:active{background:rgba(64,140,90,.55)}
+  /* first-launch language picker */
+  #langScreen{z-index:40;background:radial-gradient(ellipse at 50% 38%,rgba(10,18,20,.88),rgba(1,2,4,.97))}
+  #langCard{width:min(calc(100vw - var(--sal) - var(--sar) - 20px),560px)}
+  .langGlobe{font-size:34px;line-height:1}
+  #langTitle{margin:8px 0 2px;font-size:clamp(20px,5.4vw,27px)}
+  #langSub{margin:0 0 6px;color:#9fb4a8;font-size:14px}
+  #langGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+  #langGrid button{min-height:58px;padding:9px 10px;border-radius:13px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);
+    color:#eef2ea;font-size:17px;font-weight:700;font-family:inherit;line-height:1.25}
+  #langGrid button:active{background:rgba(64,140,90,.55);border-color:#8fe3ae}
+  /* stick settings preview: a miniature of the current screen */
+  .stickPreview{position:relative;margin:10px auto 4px;width:min(100%,460px);
+    max-height:280px;border:1.5px solid rgba(159,180,168,.5);border-radius:16px;
+    background:radial-gradient(ellipse at 50% 32%,#16211f,#05090a 78%);overflow:hidden}
+  .stickPreview .pvObjective{position:absolute;top:4%;left:50%;transform:translateX(-50%);
+    width:44%;padding:1px 0;border-radius:99px;background:rgba(232,230,223,.25);
+    font-size:9px;font-weight:700;text-align:center;color:rgba(232,230,223,.85)}
+  .stickPreview .pvDock{position:absolute;left:50%;transform:translateX(-50%);bottom:3.5%;
+    width:86%;height:11%;min-height:20px;border-radius:8px;
+    background:rgba(64,140,90,.35);border:1px solid rgba(143,227,174,.55)}
+  .stickPreview .pvButtons{position:absolute;bottom:17%;width:15%;display:flex;
+    flex-direction:column;gap:4px}
+  .stickPreview .pvButtons span{display:block;height:16px;border-radius:5px;
+    background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45)}
+  .stickPreview .pvButtons span:first-child{height:21px;background:rgba(46,125,79,.75)}
+  .stickPreview .pvStick{position:absolute;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.65);background:rgba(255,255,255,.1)}
+  .stickPreview .pvStick i{position:absolute;left:50%;top:50%;width:45%;height:45%;
+    transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.4)}
+  .stickPreview .pvZone{position:absolute;top:16%;bottom:15%;width:54%;
+    background:rgba(143,227,174,.07);border:1px dashed rgba(143,227,174,.35)}
+  .stickPreview .pvPrompt{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:24%;padding:2px 10px;border-radius:999px;font-size:10px;font-weight:700;
+    color:#c9ffd8;border:1px solid rgba(143,227,174,.6);background:rgba(6,12,10,.7);
+    white-space:nowrap;pointer-events:none}
+  .stickPreview .pvDock{cursor:grab;touch-action:none;transform:none;
+    display:flex;align-items:stretch;gap:4px;padding:4px;
+    color:#d8ffe2;font-size:10px;font-weight:800;
+    outline:1.5px dashed rgba(143,227,174,.75);outline-offset:2px}
+  .stickPreview .pvDock:active{cursor:grabbing}
+  .stickPreview .pvDock i{flex:1;border-radius:5px;
+    border:1.5px solid rgba(143,227,174,.65);background:rgba(64,140,90,.3)}
+  .stickPreview .pvDeploy{flex:0 0 auto;display:flex;align-items:center;
+    padding:0 7px;border-radius:5px;background:#2e7d4f;color:#fff;
+    font-size:10px;font-weight:800;white-space:nowrap}
+  .stickPreview .pvStick{touch-action:none;cursor:grab;
+    outline:1.5px dashed rgba(255,255,255,.55);outline-offset:2px}
+  .stickPreview .pvStick:active{cursor:grabbing}
+  .stickPreview .pvTag{position:absolute;left:50%;top:50%;z-index:2;
+    transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+    padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800;
+    color:#eaffef;background:rgba(6,12,10,.82);
+    border:1px solid rgba(143,227,174,.8)}
+  .stickPreview .pvStamina{position:absolute;height:4px;border-radius:99px;
+    background:#8fe3ae;pointer-events:none}
+  .stickPreview .pvStamina span{position:absolute;right:0;bottom:5px;
+    font-size:9px;font-weight:700;color:rgba(216,255,226,.85);
+    white-space:nowrap}
+  .layoutGuide{margin:2px 0 8px;padding:9px 12px;border-radius:12px;
+    background:rgba(46,125,79,.22);border:1px solid rgba(143,227,174,.55);
+    color:#eaffef;font-size:13.5px;font-weight:700;line-height:1.6}
+  @media (max-width:760px){
+    .tabRow .tabBtn{flex:1 1 30%}
+    #recruitCanvas{width:min(150px,44vw);height:auto}
+    .endScene{height:min(214px,34svh)}
+  }
+  @media (max-width:400px){
+    .tBtn{width:88px}
+  }
+  /* portrait phones: objective below the icon row, prompt/toast in
+     the upper area (never under the thumbs), compact dock */
+  @media (max-width:760px) and (orientation:portrait){
+    :root{--dock-h:106px}
+    #objective{top:calc(var(--sat) + 62px)}
+    #bossBar{top:calc(var(--sat) + 122px)}
+    #abilityBar{top:calc(var(--sat) + 122px)}
+    #prompt{bottom:auto;top:calc(var(--sat) + 124px);font-size:14px;
+      padding:11px 18px;max-width:min(calc(100vw - var(--sal) - var(--sar) - 28px),480px)}
+    #hud.boss-on #prompt{top:calc(var(--sat) + 182px)}
+    #toast{bottom:auto;top:calc(var(--sat) + 188px)}
+    #hud.boss-on #toast{top:calc(var(--sat) + 246px)}
+    #selectedDetail{bottom:auto;top:calc(var(--sat) + 188px)}
+    #safeChip{bottom:calc(var(--sab) + var(--dock-h) + 40px);max-width:56vw;font-size:11.5px}
+    #staminaWrap{width:min(170px,38vw);
+      bottom:calc(var(--sab) + var(--dock-y) + var(--dock-h) + 10px)}
+    #staminaLabel{display:none}
+    #selectedBar{width:calc(100vw - var(--sal) - var(--sar) - 12px);padding:6px;gap:6px}
+    #handDock{flex:1;gap:6px;min-width:0}
+    .handSlot{flex:1;width:auto;padding:3px 2px 5px;min-height:82px}
+    .handSlot canvas{width:34px;height:26px}
+    .handSlot .slotName{font-size:11.5px}
+    .handSlot .slotAbil{font-size:10px;min-height:2.45em}
+    .handSlot .slotKey{display:none}
+    #btnDeploy{flex-basis:86px;font-size:14.5px}
+    #objectiveText{font-size:13px}
+    #guide{font-size:12px}
+  }
+  /* short portrait (360x640, Duo outer 466x678): reclaim view height */
+  @media (max-width:760px) and (orientation:portrait) and (max-height:720px){
+    :root{--dock-h:84px}
+    .handSlot{min-height:60px}
+    .handSlot canvas{width:30px;height:22px}
+    .handSlot .slotAbil{display:none}
+    #btnDeploy{min-height:52px}
+    .tBtn{min-height:52px}
+    #btnInteract{min-height:60px}
+    #prompt{top:calc(var(--sat) + 116px)}
+    #toast{top:calc(var(--sat) + 176px)}
+    #selectedDetail{top:calc(var(--sat) + 176px)}
+  }
+  /* landscape phones / Duo inner landscape: controls sit beside the
+     dock in the bottom corners, objective between the top corners */
+  @media (orientation:landscape) and (max-height:700px){
+    :root{--dock-h:88px}
+    #objective{top:calc(var(--sat) + 8px);max-width:min(46vw,520px)}
+    #bossBar{top:calc(var(--sat) + 62px);width:min(54vw,460px)}
+    #abilityBar{top:calc(var(--sat) + 60px);max-width:34vw}
+    #prompt{bottom:calc(var(--sab) + var(--dock-h) + 16px);font-size:13.5px;
+      padding:10px 18px;max-width:min(52vw,480px)}
+    #toast{bottom:calc(var(--sab) + var(--dock-h) + 76px);max-width:min(62vw,520px)}
+    #selectedDetail{bottom:auto;top:calc(var(--sat) + 64px);
+      width:min(54vw,430px)}
+    #safeChip{bottom:calc(var(--sab) + var(--dock-h) + 34px);max-width:44vw;font-size:11.5px}
+    #staminaWrap{width:min(190px,24vw);
+      bottom:calc(var(--sab) + var(--dock-y) + var(--dock-h) + 10px)}
+    #staminaLabel{display:none}
+    #selectedBar{width:min(540px,calc(100vw - var(--sal) - var(--sar) - 318px));
+      min-width:300px;padding:5px;gap:6px}
+    #handDock{flex:1;gap:6px;min-width:0}
+    .handSlot{flex:1;width:auto;min-height:58px;padding:2px 2px 4px}
+    .handSlot canvas{width:30px;height:22px}
+    .handSlot .slotName{font-size:11px}
+    .handSlot .slotAbil{display:none}
+    .handSlot .slotKey{display:none}
+    #btnDeploy{min-height:52px;flex-basis:82px;font-size:14px}
+    #stickBase{bottom:min(calc(var(--sab) + 14px + var(--stick-y)),40svh)}
+    #touchBtns{bottom:calc(var(--sab) + 12px);gap:8px}
+    .tBtn{width:90px;min-height:50px}
+    #btnInteract{min-height:58px}
+    #standbyChip{max-width:26vw}
+    .titleSpacer{min-height:10px}
+    .titleSlimeWrap{width:clamp(88px,24svh,112px);bottom:-6px}
+    #titleScreen h1{font-size:clamp(22px,4.6vw,40px)}
+    .titleMenu{padding-top:9px}
+    #btnStart{min-height:50px}
+    #titleScreen .subBtn{min-height:48px}
+    #langGrid{grid-template-columns:repeat(5,1fr)}
+    #langGrid button{min-height:54px;font-size:15px;padding:7px 4px}
+    .langGrid{grid-template-columns:repeat(3,1fr)}
+    .endScene{height:min(180px,38svh)}
+    #storyBody{font-size:calc(15.5px*var(--text-scale));line-height:1.8;min-height:4.6em}
+    #tutorialBody{font-size:calc(15px*var(--text-scale));line-height:1.5;min-height:2.4em;margin:4px 0}
+    #tutorialCard{padding:10px 18px 10px}
+    #tutorialTitle{font-size:20px;margin:3px 0 0}
+    #tutorialIcon{height:56px;margin-top:2px}
+    #tutorialCard .tutDots{margin:6px 0 0}
+    #tutorialCard .pageNav{margin-top:7px}
+    #tutorialCard .pageNav .bigBtn,#tutorialCard .pageNav .backBtn{min-height:46px}
+    #btnTutorialSkip{min-height:42px;margin-top:6px}
+  }
+  /* Duo inner portrait (626x890 class): keep small controls and
+     important text off the centre fold line */
+  body.duo-open-portrait #objective{left:25%;max-width:46vw}
+  body.duo-open-portrait #bossBar{left:25%;width:44vw}
+  body.duo-open-portrait #prompt{left:25%;max-width:44vw}
+  body.duo-open-portrait #toast{left:25%;max-width:46vw}
+  body.duo-open-portrait #selectedDetail{left:25%;width:min(46vw,400px)}
+  body.duo-open-portrait #safeChip{left:25%;max-width:44vw}
+  @media (horizontal-viewport-segments:2){
+    #objective{max-width:44vw}
+    #prompt{max-width:44vw}
+  }
+  /* long-word languages: slightly smaller control text, never clipped */
+  body.lang-long .tBtn{font-size:14px}
+  body.lang-long #btnDeploy{font-size:13.5px}
+  body.lang-long .tabBtn{font-size:13px;padding:6px 10px}
+  body.lang-long .miniBtn{font-size:13px}
+  body.lang-long #objectiveText{font-size:12.5px}
+  body.lang-long .handSlot .slotName{font-size:10.5px}
+  body.lang-long .secTitle{letter-spacing:.12em}
+  @media (pointer:coarse){
+    #selectedBar{opacity:.92}
+    .recruitBtn small{display:none}
+  }
+
+  /* title scene: the drawn corridor above is the title backdrop again
+     (no key-visual photo). The true-cleared variant hides the spirit
+     and centres the partner slime; see .true-cleared rules above. */
+
+  #saveChip{position:fixed;right:calc(var(--sar) + 12px);z-index:45;pointer-events:none;
+    bottom:calc(var(--sab) + 12px);font-size:11.5px;font-weight:700;color:#cfe3d4;
+    background:rgba(6,12,10,.72);border:1px solid rgba(143,227,174,.4);
+    border-radius:999px;padding:4px 11px;opacity:0;transition:opacity .35s}
+  #saveChip.show{opacity:1}
+  #fpsChip{position:fixed;left:calc(var(--sal) + 10px);z-index:45;pointer-events:none;
+    top:calc(var(--sat) + 56px);font-size:11.5px;font-weight:700;color:#cfe3d4;
+    background:rgba(6,12,10,.66);border:1px solid rgba(232,230,223,.25);
+    border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
+  /* settings category tabs */
+  .setTabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
+  .setTabs button{flex:1 1 auto;min-height:46px;padding:6px 10px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);
+    color:#cfd8cf;font-size:14px;font-weight:800;font-family:inherit;white-space:nowrap}
+  .setTabs button.on{border-color:#8fe3ae;background:rgba(64,140,90,.4);color:#eaffef}
+  .setNote{font-size:12.5px;color:#c9cdc4;line-height:1.65;margin:8px 2px}
+  .setWarn{font-size:12.5px;color:#e8cf9a;line-height:1.6;margin:6px 2px}
+  .dangerBtn{border-color:rgba(224,120,120,.65)!important;color:#f0c8c0!important}
+  .dangerBtn.armed{background:rgba(120,30,30,.55)!important;color:#fff!important}
+  /* save-delete confirmation: a real popup over the settings screen,
+     cancel first (and focused) so a stray tap can never erase data */
+  #deleteSaveScreen{z-index:48;background:rgba(1,2,4,.8)}
+  #deleteSaveCard{width:min(92vw,460px)}
+  #deleteSaveCard h2{color:#f0c8c0}
+  #deleteSaveBody{font-size:15px;line-height:1.8;color:#eef2ea}
+  .deleteSaveBtns{display:flex;gap:10px;margin-top:16px}
+  .deleteSaveBtns button{flex:1;min-height:54px;margin-top:0;font-weight:800}
+  #btnDeleteSaveConfirm{background:linear-gradient(180deg,#82222d,#541118);
+    border:1px solid rgba(224,120,120,.65);color:#fff}
+  #btnDeleteSaveConfirm:active{background:#471016}
+  #btnDeleteSaveConfirm:disabled{opacity:.5}
+  @media (max-width:480px){.deleteSaveBtns{flex-direction:column}}
+  @media (max-height:520px){#deleteSaveCard{padding:14px 18px 12px}
+    #deleteSaveBody{font-size:14px;line-height:1.65}}
+  .stickPreview{touch-action:none;cursor:grab}
+  .stickPreview:active{cursor:grabbing}
+  .stickPreview .pvStick{cursor:grab}
+  .stickPreview .pvStick::after{content:"";position:absolute;inset:-14px;border-radius:50%}
+  /* portrait phones: rotate guidance first (landscape is the real
+     layout), with a button to continue in portrait anyway */
+  #rotateScreen{display:none;position:fixed;inset:0;z-index:60;background:#020405;
+    align-items:center;justify-content:center;text-align:center;
+    padding:calc(var(--sat) + 20px) calc(var(--sar) + 20px) calc(var(--sab) + 20px) calc(var(--sal) + 20px)}
+  body.portrait-notice:not(.portrait-proceed) #rotateScreen{display:flex}
+  #btnPortraitProceed{margin-top:22px;min-height:52px;padding:12px 28px;border-radius:14px;
+    border:1px solid rgba(143,227,174,.65);background:rgba(20,44,32,.92);color:#eaffef;
+    font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  .rotateInner{max-width:340px}
+  .rotateIcon{margin-right:34px;font-size:64px;line-height:1;position:relative;display:inline-block;
+    animation:rotateHint 1.8s ease-in-out infinite}
+  .rotateArrow{position:absolute;right:-34px;top:-6px;font-size:34px;color:#8fe3ae}
+  @keyframes rotateHint{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(90deg)}100%{transform:rotate(0)}}
+  #rotateScreen h2{margin:22px 0 8px;font-size:22px;color:#eef2ea;line-height:1.35;overflow-wrap:break-word}
+  #rotateScreen .rotateEn{margin-top:10px;font-size:13px;opacity:.75}
+  #rotateScreen p{margin:0;font-size:14.5px;line-height:1.7;color:#b9d2c0;overflow-wrap:break-word}
+  /* landscape phones / Duo open landscape: PC-like HUD, touch controls
+     only added at the thumbs */
+  @media (orientation:landscape) and (max-height:700px){
+    /* centre stack, bottom-up: dock, stamina, prompt, safe chip,
+       toast — each clear of the next at 360–466px heights instead
+       of percentage positions that landed on the stamina bar */
+    #prompt{bottom:calc(var(--sab) + var(--dock-h) + 28px);top:auto}
+    #safeChip{left:calc(var(--sal) + 16px);transform:none;
+      bottom:calc(var(--sab) + 150px);max-width:34vw}
+    body.stick-right #safeChip{left:auto;right:calc(var(--sar) + 16px)}
+    #toast{bottom:calc(var(--sab) + var(--dock-h) + 118px);top:auto}
+    #btnLeaveHospital{bottom:calc(var(--sab) + var(--dock-h) + 84px)}
+    .handSlot .slotAbil{display:block;font-size:9.5px}
+    .handSlot{min-height:66px}
+    #objective{max-width:min(40vw,560px)}
+    #bossBar{width:min(44vw,460px)}
+    #abilityBar{max-width:20vw}
+    #standbyChip{max-width:20vw}
+    #recruitCanvas{width:104px;height:auto}
+    #recruitSub{font-size:12.5px;line-height:1.55;padding:8px 11px}
+  }
+  @media (prefers-reduced-motion:reduce){.rotateIcon{animation:none}}
+  /* boot loader: covers the title until game.js has built the world
+     and wired every button, so an early tap can never land on a
+     dead button while the heavy scripts are still loading */
+  #bootScreen{position:fixed;inset:0;z-index:55;background:rgba(2,4,5,.92);
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:20px}
+  #bootScreen.hidden{display:none}
+  /* a load failure must stay actionable even in portrait, where the
+     rotate guidance otherwise covers everything */
+  #bootScreen.failed{z-index:70}
+  .bootInner{max-width:340px}
+  .bootSlime{width:54px;height:38px;margin:0 auto 14px;border-radius:50% 50% 46% 46%/72% 72% 30% 30%;
+    background:radial-gradient(circle at 36% 30%,#bfe9ff,#3fa9e0 55%,#1d6fb8);
+    animation:bootHop 1s ease-in-out infinite}
+  @keyframes bootHop{0%,100%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-9px) scale(.96,1.05)}60%{transform:translateY(0) scale(1.06,.92)}}
+  @media (prefers-reduced-motion:reduce){.bootSlime{animation:none}}
+  #bootText{margin:0;font-size:16px;font-weight:700;color:#eef2ea;line-height:1.6}
+  #bootSub{margin:6px 0 0;font-size:13px;color:#9fb4a8;line-height:1.6}
+  #btnBootRetry{margin-top:18px;min-height:48px;padding:10px 26px;border-radius:12px;
+    border:1px solid rgba(143,227,174,.6);background:rgba(20,44,32,.9);color:#eaffef;
+    font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+
+  /* ===== top-right system-icon reserve (iPhone Duo etc.) =====
+     The top-right corner belongs to the system icons: no button
+     lives there on any screen. HUD icon buttons form one row at the
+     top-left; every close/back button sits at the left or along the
+     bottom; centred pills/cards are capped so their right edge
+     stays clear of the corner. */
+  #topBtns{left:calc(var(--sal) + 10px);right:auto;
+    top:calc(var(--sat) + 8px);flex-direction:row;gap:8px}
+  #standbyChip{left:calc(var(--sal) + 10px);top:calc(var(--sat) + 64px);
+    max-width:min(34vw,300px)}
+  #fpsChip{left:calc(var(--sal) + 10px);top:calc(var(--sat) + 106px)}
+  #warnIcon{left:calc(var(--sal) + 10px);top:calc(var(--sat) + 136px);
+    max-width:min(44vw,360px)}
+  #abilityBar{left:auto;right:calc(var(--sar) + 10px);
+    top:calc(var(--sat) + 76px);align-items:flex-end;max-width:34vw}
+  @media (min-width:640px){
+    #objective{max-width:min(620px,calc(100vw - 470px))}
+  }
+  #btnCloseParty{order:-1;min-height:48px;padding:0 22px}
+  .partyHead{padding-right:min(150px,20vw)}
+  #btnCloseMonDetail{left:6px;right:auto}
+  #monDetailBody{padding-right:0;padding-left:44px}
+  #btnCloseDetail{left:4px;right:auto}
+  #selectedDetail{padding-left:58px;padding-right:13px}
+  .stickPreview .pvTopBtns{position:absolute;left:3%;top:4%;display:flex;gap:3px}
+  .stickPreview .pvTopBtns span{width:12px;height:12px;border-radius:3px;
+    background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.5)}
+  @media (orientation:landscape) and (max-height:700px){
+    .titleStamp{display:none}
+    #bossBar{width:min(44vw,460px)}
+    /* settings / log: wide card, fixed header + close, only the
+       body scrolls. Settings tabs become a left rail that never
+       scrolls away, rows flow in three finger-sized columns, and
+       nothing interactive sits in the top-right corner. */
+    #settingsScreen,#logScreen{align-items:center;overflow:hidden;
+      padding:calc(var(--sat) + 8px) calc(var(--sar) + 16px)
+              calc(var(--sab) + 8px) calc(var(--sal) + 16px)}
+    #settingsCard,#logCard{width:min(calc(100vw - var(--sal) - var(--sar) - 32px),980px);
+      height:calc(100svh - var(--sat) - var(--sab) - 16px);max-height:none;
+      display:flex;flex-direction:column;margin:0;padding:8px 16px 10px}
+    #settingsCard h2,#logCard h2{font-size:19px;margin:0 0 4px;
+      text-align:left;padding-right:150px}
+    #settingsBody{flex:1;min-height:0;overflow-y:auto;
+      overscroll-behavior:contain;display:grid;align-content:start;
+      grid-template-columns:118px repeat(3,minmax(0,1fr));gap:8px 12px;
+      padding:14px 4px 0 0}
+    #settingsBody>*{min-width:0}
+    .setTabs{grid-column:1;grid-row:1/span 80;flex-direction:column;
+      flex-wrap:nowrap;position:sticky;top:0;align-self:start;margin:0;gap:4px}
+    .setTabs button{width:100%;min-height:44px;font-size:14.5px}
+    #settingsBody .secTitle,#settingsBody .layoutGuide,
+    #settingsBody #stickPreviewWrap,#settingsBody .setNote,
+    #settingsBody .setWarn,#settingsBody .langGrid,
+    #settingsBody #bindNote,#settingsBody>.subBtn{grid-column:2/-1}
+    #settingsBody .secTitle{margin:4px 0 2px}
+    #settingsBody .setRow{position:relative;flex-direction:column;
+      align-items:stretch;gap:4px;padding:7px 8px;border-radius:12px;
+      border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
+    #settingsBody .setLabel{flex:none;font-size:13.5px;padding-right:52px}
+    #settingsBody .setRow input[type=range]{flex:none;width:100%;
+      min-width:0;height:48px}
+    #settingsBody .setVal{position:absolute;top:8px;right:10px;
+      min-width:0;text-align:right}
+    #settingsBody .segBtns{display:flex;flex-wrap:wrap;gap:6px}
+    #settingsBody .segBtns button{flex:1 1 42%;min-height:48px;padding:6px 4px}
+    #settingsBody .togBtn,#settingsBody .keyBtn{width:100%;min-height:48px}
+    #settingsBody .stickPreview{margin:0 auto;width:min(100%,380px);max-height:190px}
+    #settingsBody .layoutGuide{font-size:12.5px;padding:7px 10px}
+    #settingsBody .langGrid{grid-template-columns:repeat(3,1fr)}
+    #btnCloseSettings,#btnCloseLog{flex:none;position:static;margin-top:6px;min-height:50px}
+    #logList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+    #logList .tabRow{justify-content:flex-start;position:sticky;top:0;z-index:2;
+      max-width:calc(100% - 160px);margin:2px 0 6px;padding:2px 0;
+      background:rgba(9,13,14,.94)}
+    #logList .tabBtn{min-height:50px}
+    .dexGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  }
+
+  /* Duo system display measured from the owner's reference images:
+     open landscape icons occupy roughly x>92% / y<16% (moon, time,
+     battery/Wi-Fi circle); closed portrait adds the inner camera
+     above the time, down to about y=24%. Bottom corners are NOT
+     system UI (those were another app's buttons), so only the
+     top-right reserve below is kept clear of game controls. */
+  #abilityBar{top:calc(var(--sat) + 124px)}
+  @media (orientation:landscape) and (max-height:700px){
+    #settingsBody{padding-right:96px}
+    #logList{padding-right:96px}
+    #partyCard{padding-right:116px}
+  }
+  @media (orientation:landscape) and (max-height:700px) and (max-width:759px){
+    #settingsBody{grid-template-columns:96px repeat(2,minmax(0,1fr))}
+  }
+  @media (orientation:landscape) and (max-height:700px){
+    .overlay .card:not(#settingsCard):not(#logCard):not(#partyCard):not(#titleCard){
+      max-width:min(540px,calc(100vw - 220px))}
+  }
+  @media (orientation:portrait){
+    #abilityBar{top:calc(var(--sat) + 180px)}
+    #objective{left:calc(50% - 60px);max-width:calc(100vw - 170px)}
+    #bossBar{left:calc(50% - 60px);width:min(88vw,calc(100vw - 170px))}
+    #settingsCard,#logCard{width:calc(100vw - var(--sal) - var(--sar) - 140px);
+      margin-left:calc(var(--sal) + 8px);margin-right:auto}
+    #partyCard{padding-right:104px}
+  }
+
+  /* ===== 2026-12-16 device-screenshot fixes =====
+     Culture room: names stay horizontal, background HUD never shows
+     through. Settings: every tab visible, preview labels clear,
+     close button no longer eats the screen. Title: mode + clear
+     stars always visible. Top-right system reserve unchanged. */
+  body:has(#partyScreen:not(.hidden)) #hud,
+  body:has(#partyScreen:not(.hidden)) #touchUI,
+  body:has(#settingsScreen:not(.hidden)) #hud,
+  body:has(#settingsScreen:not(.hidden)) #touchUI,
+  body:has(#logScreen:not(.hidden)) #hud,
+  body:has(#logScreen:not(.hidden)) #touchUI{visibility:hidden}
+  #partyScreen{background:rgba(2,5,6,.96)}
+  #partyCard{background:#0a1210}
+  .monCard{position:relative;align-items:flex-start;gap:6px;padding:7px 8px}
+  .monIcon{width:44px;height:33px}
+  .monMain{flex:1 1 auto;min-width:0}
+  .monName{font-size:14px;line-height:1.3;overflow-wrap:break-word;word-break:normal}
+  .monShort,.monState{white-space:normal;overflow-wrap:break-word}
+  .monCard:has(>.miniBtn){padding-bottom:56px}
+  .monCard .miniBtn{position:absolute;right:6px;bottom:6px;min-height:44px;
+    min-width:52px;padding:0 12px;margin:0}
+  .fuseBox{background:rgba(16,34,28,.94)}
+  .fusePlaceholder{flex-direction:column;gap:10px;border:1.5px dashed rgba(143,227,174,.35);
+    border-radius:12px;padding:16px 14px;line-height:1.6}
+  .fusePlaceholder small{font-size:12px;color:#8fa89a;line-height:1.65}
+  /* title: mode choice + stars are part of the menu, compactly */
+  #slimeModeRow{display:flex;align-items:center;gap:9px;margin-top:7px;text-align:left}
+  #slimeModeRow .scareLabel{margin:0;flex:none}
+  #slimeModeRow .skillChoice{flex:1;margin:0;flex-wrap:nowrap}
+  #slimeModeRow .skillChoice button{min-width:0;min-height:42px;padding:4px 6px;font-size:13.5px}
+  #titleClearStars{margin-top:5px}
+  /* settings preview labels never overlap or clip */
+  .stickPreview .pvPrompt{bottom:36%}
+  .stickPreview .pvStamina span{right:auto;left:0;bottom:6px}
+  .stickPreview .pvTag{font-size:9.5px;padding:1px 7px}
+  .stickPreview .pvStick .pvTag{transform:translate(-32%,-50%)}
+  .stickPreview .pvStick.pvStickR .pvTag{transform:translate(-68%,-50%)}
+  #settingsBody{scrollbar-width:thin;scrollbar-color:rgba(143,227,174,.55) transparent}
+  #settingsBody::-webkit-scrollbar{width:6px}
+  #settingsBody::-webkit-scrollbar-thumb{background:rgba(143,227,174,.55);border-radius:99px}
+  @media (orientation:landscape) and (max-height:700px){
+    #partyCard{padding-right:84px}
+    #partyBody{grid-template-columns:minmax(0,1.75fr) minmax(232px,.78fr)}
+    .handGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #settingsBody{grid-template-columns:104px repeat(3,minmax(0,1fr));
+      padding:8px 72px 4px 0;gap:7px 10px}
+    #logList{padding-right:72px}
+    .setTabs{gap:5px}
+    .setTabs button{flex:none;min-height:46px}
+    #settingsBody .stickPreview{width:min(100%,340px);max-height:none}
+    #settingsBody .layoutGuide{font-size:12px;padding:6px 10px;margin:0}
+    #settingsBody .secTitle{margin:2px 0 0}
+    #btnCloseSettings,#btnCloseLog{width:min(340px,100%);margin:6px auto 0;
+      min-height:48px;font-size:16px}
+    .titleMenu{padding-top:9px;padding-bottom:calc(9px + var(--sab))}
+    .titleStartRow .bigBtn{min-height:48px}
+    .titleSaveInfo{margin-top:4px}
+    #titleScreen .subBtn{min-height:44px;margin-top:6px}
+    .titleMenuMinimal .warn{margin-top:6px;padding:4px 10px}
+    .clearStar{font-size:15px}
+    .clearStar small{font-size:8px}
+  }
+  @media (orientation:landscape) and (max-height:700px) and (max-width:759px){
+    #settingsBody{grid-template-columns:92px repeat(2,minmax(0,1fr))}
+  }
+  @media (orientation:portrait){
+    #partyCard{padding-right:84px}
+    #settingsCard,#logCard{width:calc(100vw - var(--sal) - var(--sar) - 108px)}
+    .setTabs button{flex:1 1 30%;min-height:46px}
+    #btnCloseSettings,#btnCloseLog{min-height:50px}
+  }
+  @media (max-height:520px){
+    .monCard{padding:5px 6px;gap:5px}
+    .monCard:has(>.miniBtn){padding-bottom:50px}
+    .monIcon{width:36px;height:27px}
+    .monName{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip}
+    .monShort{font-size:11px;white-space:normal}
+    .monState{font-size:10.5px;white-space:normal}
+    .monCard .miniBtn{min-height:42px;font-size:12px}
+    .fusePlaceholder{min-height:64px;padding:10px}
+  }
+
+  /* ===== title centred, settings near-fullscreen =====
+     Only the top-right system corner stays clear; the rest of the
+     screen is used. The title card is exempt from the generic
+     overlay card cap that squeezed it into the left half. */
+  #titleScreen .card{width:100%;max-width:none;margin:0}
+  .titleHero{text-align:center}
+  #titleScreen h1{text-align:center}
+  .titleMenuInner{margin:0 auto}
+  .titleSlimeWrap{left:calc(50% - 348px)}
+  @media (max-width:760px){.titleSlimeWrap{left:14px}}
+  #slimeModeRow{justify-content:center}
+  #titleClearStars{justify-items:center}
+  @media (orientation:landscape) and (max-height:700px){
+    #settingsScreen,#logScreen{padding:6px}
+    #settingsCard,#logCard{width:calc(100vw - var(--sal) - var(--sar) - 12px);
+      height:calc(100svh - var(--sat) - var(--sab) - 12px);
+      padding:8px 12px 10px;display:grid;
+      grid-template-areas:"close head" "body body";
+      grid-template-columns:190px 1fr;grid-template-rows:auto 1fr;column-gap:14px}
+    #settingsCard h2,#logCard h2{grid-area:head;align-self:center;
+      padding-right:150px;margin:0}
+    #settingsBody{grid-area:body;padding:6px 2px 4px 0}
+    #logList{grid-area:body;padding-right:2px}
+    #btnCloseSettings,#btnCloseLog{grid-area:close;width:100%;margin:0;
+      min-height:48px;font-size:16px}
+    /* preview sits beside its guide instead of pushing every
+       setting below the fold; only the top row keeps clear of the
+       system corner */
+    #settingsBody .secTitle{margin-right:84px}
+    #settingsBody .layoutGuide{grid-column:3/-1;grid-row:2;margin-right:84px;
+      align-self:start}
+    #settingsBody #stickPreviewWrap{grid-column:2;grid-row:2;align-self:start}
+    #settingsBody .stickPreview{margin:0 auto}
+  }
+  @media (orientation:portrait){
+    #settingsScreen,#logScreen{padding:6px;align-items:stretch}
+    #settingsCard,#logCard{width:calc(100vw - var(--sal) - var(--sar) - 92px);
+      height:calc(100svh - var(--sat) - var(--sab) - 12px);max-height:none;
+      margin:0 auto 0 calc(var(--sal) + 6px);display:flex;flex-direction:column;
+      padding:10px 12px}
+    #settingsBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+    #logList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  }
+  /* preview pieces are positioned from the same rects as the real
+     HUD (see layoutRects), so they only need their inner look here */
+  .stickPreview .pvObjective{transform:none;width:auto;padding:1px 0}
+  .stickPreview .pvPrompt{bottom:auto;transform:none;text-align:center;
+    display:flex;align-items:center;justify-content:center;padding:0 4px}
+  .stickPreview .pvButtons{bottom:auto;width:auto;gap:2px}
+  .stickPreview .pvButtons span{height:auto;flex:56}
+  .stickPreview .pvButtons span:first-child{flex:66}
+  .stickPreview .pvTopBtns{left:auto;top:auto;gap:2px}
+  .stickPreview .pvTopBtns span{flex:1;width:auto;height:auto}
+
+  /* top HUD hugs the physical top edge, widening the central
+     view. The safe-area top inset reserves the whole top strip
+     for the system display, but on the Duo that display (inner
+     camera / time / signal) sits only in the top-right corner,
+     so the left icon row and the centred objective ignore the
+     inset and ride at the very top; only right-side elements
+     (ability chips) keep clear of the corner. layoutRects
+     mirrors these exact anchors in the settings preview. */
+  #topBtns{left:calc(var(--sal) + 8px);top:4px}
+  #objective{top:8px}
+  #standbyChip{top:58px}
+  #fpsChip{top:100px}
+  #warnIcon{top:130px}
+  @media (max-width:760px) and (orientation:portrait){
+    /* objective below the icon row, still clear of the corner */
+    #objective{top:62px}
+    #bossBar{top:122px}
+    #prompt{top:124px}
+    #hud.boss-on #prompt{top:182px}
+    #toast{top:188px}
+    #hud.boss-on #toast{top:246px}
+    #selectedDetail{top:188px}
+  }
+  @media (max-width:760px) and (orientation:portrait) and (max-height:720px){
+    #prompt{top:116px}
+    #toast{top:176px}
+    #selectedDetail{top:176px}
+  }
+  @media (orientation:landscape) and (max-height:700px){
+    #objective{top:4px;max-width:min(420px,44vw)}
+    #bossBar{top:38px}
+    #selectedDetail{top:64px}
+    /* ability chips: right side, just under the system corner */
+    #abilityBar{top:112px}
+  }
+
+  /* ===== 2026-12-16b: title truly centred, case-safe HUD anchors,
+     fullscreen layout editor =====
+     Root cause of the left-hugging title: the generic landscape
+     card cap (.overlay .card:not(#settingsCard)...) out-specified
+     #titleScreen .card, squeezing the title into a 540px column.
+     The title card is now exempt by id, so the whole composition
+     (hero, slime, menu panel) centres on the real screen; only
+     the top-right system corner stays clear. */
+  #titleScreen .card{width:100%;max-width:none;margin:0}
+  .titleHero{padding-left:calc(16px + var(--sal));
+    padding-right:calc(16px + var(--sar))}
+  #titleScreen h1{margin-left:auto;margin-right:auto;
+    max-width:calc(100vw - var(--sal) - var(--sar) - 32px)}
+  .titleMenuInner.titleMenuMinimal{max-width:min(560px,92vw);
+    margin:0 auto}
+  .titleSpacer{min-height:clamp(86px,17svh,124px)}
+  .titleSlimeWrap{left:max(calc(var(--sal) + 26px),calc(50% - 440px));
+    bottom:2px;width:clamp(92px,13vw,128px)}
+  @media (orientation:portrait){
+    .titleSlimeWrap{left:calc(var(--sal) + 26px)}
+  }
+  /* HUD anchors: a phone case eats the physical edges, so the
+     icon row and objective sit a case-width inside the screen.
+     Every movable element takes a settings offset var on top of
+     its anchor; layoutRects() mirrors these numbers exactly. */
+  :root{--top-x:0px;--top-y:0px;--obj-x:0px;--obj-y:0px;
+    --btn-x:0px;--btn-y:0px;--stam-x:0px;--stam-y:0px;
+    --obj-top:26px;--btn-bottom:14px;
+    --top-scale:1;--obj-scale:1;--btn-scale:1;--stam-scale:1}
+  #topBtns{left:calc(var(--sal) + 26px + var(--top-x));
+    top:calc(26px + var(--top-y));
+    transform:scale(var(--top-scale));transform-origin:0 0}
+  #standbyChip{left:calc(var(--sal) + 26px + var(--top-x));
+    top:calc(84px + var(--top-y) + (var(--top-scale) - 1)*48px)}
+  #fpsChip{left:calc(var(--sal) + 26px + var(--top-x));
+    top:calc(126px + var(--top-y) + (var(--top-scale) - 1)*48px)}
+  #warnIcon{left:calc(var(--sal) + 26px + var(--top-x));
+    top:calc(156px + var(--top-y) + (var(--top-scale) - 1)*48px)}
+  /* objective: one anchor and one width cap for the small and
+     big forms, so expanding never jumps sideways or over the
+     icon row / system corner */
+  #objective{top:calc(var(--obj-top) + var(--obj-y));
+    transform:translateX(calc(-50% + var(--obj-x))) scale(var(--obj-scale));
+    transform-origin:50% 0;
+    max-width:min(400px,max(190px,calc(100vw - 570px)))}
+  #objective.big{padding:7px 16px 6px;border-radius:14px}
+  #objective.big #objectiveText{font-size:clamp(14px,2.2vw,17px)}
+  #bossBar{top:calc(var(--obj-top) + 48px + var(--obj-y) + (var(--obj-scale) - 1)*30px);
+    transform:translateX(calc(-50% + var(--obj-x)))}
+  @media (orientation:landscape) and (max-width:820px){
+    :root{--obj-top:88px}
+    #objective{max-width:min(430px,calc(100vw - 190px))}
+  }
+  @media (orientation:portrait){
+    :root{--obj-top:88px;--btn-bottom:calc(var(--dock-h) + 12px)}
+    #objective{left:calc(50% - 60px);
+      max-width:calc(100vw - var(--sal) - var(--sar) - 170px)}
+    #bossBar{left:calc(50% - 60px)}
+    #prompt{top:calc(150px + var(--obj-y))}
+    #hud.boss-on #prompt{top:calc(208px + var(--obj-y))}
+    #toast{top:calc(214px + var(--obj-y))}
+    #hud.boss-on #toast{top:calc(272px + var(--obj-y))}
+    #selectedDetail{top:calc(214px + var(--obj-y))}
+  }
+  #touchBtns{right:calc(var(--sar) + 18px - var(--btn-x));
+    bottom:calc(var(--sab) + var(--btn-bottom) - var(--btn-y));
+    transform:scale(var(--btn-scale));transform-origin:100% 100%}
+  body.stick-right #touchBtns{right:auto;
+    left:calc(var(--sal) + 18px + var(--btn-x));transform-origin:0 100%}
+  #staminaWrap{transform:translateX(calc(-50% + var(--dock-x) + var(--stam-x))) scale(var(--stam-scale));
+    transform-origin:50% 100%;
+    bottom:calc(var(--sab) + var(--dock-y) + var(--dock-h) + 10px - var(--stam-y))}
+  /* the canvas always fills the screen via CSS, so the drawing
+     buffer can be resized once rotation settles instead of on
+     every intermediate resize event (the rotation hitch) */
+  #game canvas{width:100%!important;height:100%!important}
+  /* small settings preview: a tap target that opens the editor */
+  #stickPreviewWrap{cursor:pointer}
+  .stickPreview .pvOpenTag{position:absolute;left:50%;top:46%;z-index:3;
+    transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;
+    padding:5px 14px;border-radius:999px;font-size:12px;font-weight:800;
+    color:#eaffef;background:rgba(6,12,10,.85);
+    border:1.5px solid rgba(143,227,174,.85)}
+  .stickPreview .pvDrag{cursor:grab;touch-action:none;
+    outline:1.5px dashed rgba(143,227,174,.8);outline-offset:2px}
+  .stickPreview .pvDrag:active{cursor:grabbing}
+  #layoutStage .pvDrag{pointer-events:auto}
+  .stickPreview .pvDrag.pvSelected{outline:2.5px solid #8fe3ae;
+    outline-offset:3px;z-index:4}
+  .stickPreview .pvTopBtns span{display:flex;align-items:center;
+    justify-content:center;font-size:11px;background:rgba(8,10,11,.72)}
+  .stickPreview .pvButtons span{display:flex;align-items:center;
+    justify-content:center;font-size:11px;font-weight:800;color:#eef2ea;
+    background:rgba(10,14,13,.68);border:1px solid rgba(255,255,255,.4)}
+  .stickPreview .pvButtons span:first-child{background:rgba(46,125,79,.75)}
+  .stickPreview .pvStamina{cursor:grab;touch-action:none;height:6px}
+  .stickPreview .pvStamina::after{content:"";position:absolute;
+    inset:-14px -6px}
+  /* fullscreen layout editor */
+  #layoutEditScreen{position:fixed;inset:0;z-index:47;display:none;
+    background:radial-gradient(ellipse at 50% 32%,#16211f,#04080a 80%)}
+  #layoutEditScreen.open{display:block}
+  #layoutEditBar{position:absolute;left:0;right:0;top:0;height:64px;
+    display:flex;align-items:center;gap:8px;
+    padding:8px calc(var(--sar) + 128px) 8px calc(var(--sal) + 12px)}
+  #layoutEditBar .leTitle{flex:1;min-width:0;font-size:14px;
+    font-weight:800;color:#eaffef;line-height:1.4}
+  #layoutEditBar .leTitle small{display:block;font-size:11.5px;
+    font-weight:600;color:#9fb4a8}
+  #layoutEditBar button{flex:none;min-height:48px;padding:6px 16px;
+    border-radius:12px;cursor:pointer;font-family:inherit;
+    font-size:14.5px;font-weight:800;white-space:nowrap}
+  #btnLayoutSave{border:0;background:#2e7d4f;color:#fff}
+  #btnLayoutReset,#btnLayoutCancel{border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.07);color:#eef2ea}
+  #layoutStage{position:absolute;left:50%;top:70px;margin:0;
+    width:auto;max-height:none;
+    transform:translateX(-50%);border:1.5px solid rgba(159,180,168,.55);
+    border-radius:16px;overflow:hidden;touch-action:none;
+    background:radial-gradient(ellipse at 50% 32%,#1a2723,#05090a 78%)}
+  #layoutStage .pvTag{font-size:12.5px;padding:2px 10px}
+  #layoutStage .pvObjective{font-size:13px;padding:5px 0;
+    background:rgba(6,9,11,.7);border:1px solid rgba(232,230,223,.25);
+    color:#e8e6df}
+  #layoutStage .pvTopBtns span{font-size:17px;border-radius:10px}
+  #layoutStage .pvButtons span{font-size:14px;border-radius:12px}
+  #layoutStage .pvDock{font-size:13px}
+  #layoutStage .pvDeploy{font-size:13px;padding:0 12px}
+  #layoutStage .pvStamina span{font-size:11.5px}
+  #layoutStage .pvPrompt{font-size:12.5px}
+  #layoutStage .pvObjective .pvTag,#layoutStage .pvTopBtns .pvTag,
+  #layoutStage .pvButtons .pvTag,#layoutStage .pvStamina .pvTag{
+    top:calc(100% + 5px);transform:translateX(-50%)}
+  @media (max-width:640px){
+    /* keep the top-right system reserve at every width: the bar
+       wraps to two rows instead of sliding under the icons */
+    #layoutEditBar{height:auto;flex-wrap:wrap;
+      padding-right:calc(var(--sar) + 104px)}
+    #layoutEditBar .leTitle{order:-1;flex:1 1 100%}
+    #layoutEditBar .leTitle small{display:none}
+    #layoutEditBar button{padding:6px 9px;font-size:12.5px}
+  }
+  /* ===== 2026-12-16c: one-screen guarantee layer =====
+     Root cause of the unpressable fuse button (Duo open landscape
+     screenshot): the right fusion panel was ~232px wide while the
+     preview portrait kept its intrinsic 160px, leaving the text
+     column ~17px wide. The text stacked vertically, pushed the
+     trait chips and the fuse/cancel row past the bottom edge, and
+     nothing clipped or shrank, so the button sat off-screen.
+     The same class of bug (fixed-size child + squeezed text +
+     content taller than its box) is fixed everywhere below:
+     primary buttons are pinned inside their card, middle content
+     shrinks/scrolls inside its own area, text columns keep a
+     usable width, and the top-right system reserve is kept by the
+     header row only instead of wasting the full card height. */
+
+  /* ---- culture room / fusion ---- */
+  #partyScreen{padding:calc(var(--sat) + 6px) calc(var(--sar) + 6px)
+    calc(var(--sab) + 6px) calc(var(--sal) + 6px)}
+  #partyCard{width:min(100%,1060px);height:100%;max-height:100%;
+    padding:8px 12px 10px}
+  .partyHead{flex-wrap:wrap;padding-right:92px;row-gap:2px}
+  #partyInfo{min-width:0;overflow-wrap:break-word}
+  #partyBody{min-height:0}
+  #partyList{overflow:hidden}
+  .standbyScroll{min-height:0}
+  #fuseArea{display:flex;min-height:0;min-width:0}
+  .fuseBox{flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
+  .fuseParents{flex:none;overflow-wrap:anywhere;line-height:1.35}
+  #fusePreview{flex:0 1 auto;min-height:0;display:grid;
+    grid-template-columns:auto minmax(0,1fr);align-items:center;
+    gap:10px;overflow:hidden}
+  #fuseCanvas{width:clamp(52px,15svh,100px);height:auto}
+  .fusePrevMain{min-width:0;overflow-wrap:anywhere}
+  .fusePrevMain .monName{overflow-wrap:anywhere}
+  .abChips{flex:1 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;align-content:flex-start;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  .fuseNote,.fuseHint{flex:0 1 auto;min-height:0;overflow-y:auto;
+    touch-action:pan-y}
+  .fuseBtnRow,.fuseBox>.fuseGoBtn{flex:none;margin-top:auto}
+  .fusePlaceholder{flex:1 1 auto;min-height:0;overflow:hidden}
+  .fuseGoBtn{min-height:50px}
+  /* record/hint panel lives in the standby area (in flow), so it
+     can never cover the fuse button or the hand cards */
+  #partyTabs .tabPanel{position:static;max-height:none;overflow:visible;
+    box-shadow:none;margin:0}
+  .standbyScroll .tabPanel{position:static;max-height:none;overflow:visible;
+    box-shadow:none;margin:0}
+  .tabPanelClose{display:block;width:100%;min-height:44px;margin-top:10px;
+    border-radius:10px;cursor:pointer;font-family:inherit;font-weight:800;
+    border:1px solid rgba(232,230,223,.35);background:rgba(255,255,255,.07);
+    color:#eef2ea;font-size:14px}
+  @media (orientation:landscape){
+    #partyBody{grid-template-columns:minmax(0,1.5fr) minmax(262px,.94fr)}
+    /* only the header row keeps clear of the system corner; the
+       fusion panel top slides under it only as far as needed */
+    #fuseArea{margin-top:max(0px,min(38px,calc(16svh - 62px)))}
+  }
+  @media (orientation:landscape) and (max-width:760px){
+    #partyBody{grid-template-columns:minmax(0,1.35fr) minmax(248px,1fr)}
+  }
+  @media (orientation:portrait){
+    #partyBody{grid-template-columns:minmax(0,1fr);
+      grid-template-rows:minmax(0,1fr) auto}
+    .handGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #fuseArea{margin-top:0}
+    .partyHead{padding-right:92px}
+  }
+  @media (max-width:620px) and (orientation:portrait){
+    /* title + close on one row, counts on the next: the counts
+       must never collapse into a vertical strip */
+    #partyInfo{order:3;flex:1 1 100%;text-align:left}
+    .partyHead h2{font-size:17px}
+  }
+  @media (max-height:520px){
+    #partyCard{padding:6px 10px 8px}
+    #btnCloseParty{min-height:42px}
+    .fuseBox{gap:4px;padding:7px 9px}
+    #fuseCanvas{width:clamp(44px,13svh,58px)}
+    #fusePreview{padding:5px 7px;gap:8px}
+    .abChips{gap:4px}
+    .abChip{min-height:34px;padding:3px 8px;font-size:11px}
+    .fuseGoBtn{min-height:46px}
+    .fuseCancelBtn{min-height:40px}
+    #partyTabs .tabBtn{min-height:40px}
+    .monCard{min-height:56px}
+  }
+
+  /* ---- generic cards: buttons pinned, middle shrinks ---- */
+  #pauseScreen .card,#overScreen .card,#storyCard,#tutorialCard,
+  #warnCard,#strongestCard,#recruitCard,#slimeModeCard,#leaveCard,
+  #swapCard,#deleteSaveCard,#freshConfirmCard,#langCard{
+    display:flex;flex-direction:column;max-height:100%;overflow:hidden}
+  #storyBody,#warnBody,#recruitSub,#leaveLine{
+    flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  #tutorialBody{flex:1 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;touch-action:pan-y}
+  #strongestAbilities{flex:1 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;touch-action:pan-y;align-content:start}
+  #swapSlots{flex:1 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;touch-action:pan-y}
+  .pageNav,.recruitBtns,#btnCloseSwap,#btnLeaveTitle,#btnRetry,
+  #btnSlimeModeClose,.deleteSaveBtns{flex:none}
+  #monDetailPop{max-height:calc(100dvh - 16px);display:flex;
+    flex-direction:column}
+  #monDetailBody{flex:1 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;touch-action:pan-y}
+  @media (orientation:portrait){
+    /* every centred card keeps clear of the top-right system
+       display (camera/time/signal), not just settings/log/party */
+    .overlay{padding-right:calc(var(--sar) + 96px)}
+    #titleScreen{padding:0}
+    .titleHero{padding-right:calc(var(--sar) + 96px)}
+    #settingsCard,#logCard{width:100%;margin:0}
+    #langCard{width:100%}
+  }
+  @media (max-height:520px){
+    .overlay{padding-top:calc(var(--sat) + 6px);
+      padding-bottom:calc(var(--sab) + 6px)}
+    .card{padding:10px 16px 10px}
+    .card h2{font-size:21px;margin:2px 0}
+    .bigBtn{min-height:46px;margin-top:7px;font-size:16px}
+    .subBtn{min-height:42px;margin-top:6px}
+    #recruitCanvas{width:84px;height:auto}
+    #recruitTitle{font-size:18px}
+    #recruitAsk{margin:2px 0 5px;font-size:14.5px}
+    .recruitBtns{margin-top:8px}
+    .recruitBtn{min-height:48px}
+    #strongestAbilities{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .strongestAb{min-height:42px;padding:5px 8px}
+    .strongestAb b{font-size:12.5px}
+    .strongestAb span{font-size:10.5px;line-height:1.35}
+    .strongestAbIcon{font-size:17px;margin:1px 6px 0 0}
+    .slimeModeIcon{width:44px;height:32px}
+    #strongestCard h2{font-size:20px;margin:2px 0}
+    .endScene{height:min(150px,34svh);margin:6px 0 4px}
+    #leaveLine{font-size:14px;line-height:1.65}
+    #leaveStats{font-size:13px;margin-top:5px}
+    .swapSlot{min-height:54px;margin:5px 0;padding:5px 11px}
+    .swapSlot canvas{width:44px;height:33px}
+    #storyBody{font-size:calc(15px*var(--text-scale));line-height:1.75;
+      min-height:0;margin:8px 2px 4px}
+    #warnBody{min-height:0!important}
+    #tutorialIcon{height:52px}
+    .pageNav{margin-top:7px}
+    .pageNav .bigBtn,.pageNav .backBtn{min-height:46px}
+    .pageNav+.subBtn{min-height:40px;margin-top:5px}
+  }
+  @media (max-width:520px){
+    /* two columns even on narrow portrait: one column of nine
+       pushed the start button off-screen */
+    #strongestAbilities{grid-template-columns:1fr 1fr}
+    .strongestAb{min-height:48px}
+  }
+
+  /* ---- title: whole menu on one screen at short heights ---- */
+  @media (max-height:560px){
+    .titleHero{padding-top:calc(var(--sat) + 6px)}
+    #titleScreen h1{font-size:clamp(21px,4.4vw,34px);margin:2px 0}
+    .titleSub{font-size:12.5px}
+    .titleSpacer{min-height:6px}
+    .titleSlimeWrap{width:clamp(72px,20svh,104px)}
+    .titleMenu{padding-top:8px;padding-bottom:calc(8px + var(--sab))}
+    .titleStartRow .bigBtn{min-height:44px;font-size:16px}
+    .titleSaveInfo{margin-top:3px;font-size:11.5px}
+    #slimeModeRow{margin-top:5px}
+    #slimeModeRow .skillChoice button{min-height:38px;font-size:12.5px;
+      padding:3px 4px}
+    #titleClearStars{margin-top:3px;grid-template-columns:1fr 1fr;
+      column-gap:18px}
+    .clearRow{font-size:11px;gap:6px}
+    .clearMode{min-width:6.2em}
+    .clearStars{gap:8px}
+    .clearStar{font-size:14px}
+    .clearStar small{font-size:7.5px}
+    #titleTrueHint{margin-top:3px;font-size:11px}
+    #titleScreen .subBtn{min-height:40px;margin-top:5px;font-size:14px}
+    .titleMenuMinimal .warn{margin-top:5px;padding:3px 8px;font-size:11px}
+  }
+  @media (orientation:portrait) and (max-height:720px){
+    .titleSpacer{min-height:24px}
+    .titleMenu{padding-top:10px}
+    #slimeModeRow .skillChoice button{min-height:40px;font-size:12px}
+    #titleClearStars{grid-template-columns:1fr 1fr;column-gap:14px}
+    .clearRow{font-size:11px}
+    .clearStar{font-size:14px}
+  }
+
+  /* ---- settings / log: header + close always visible ---- */
+  #settingsBody,#logList{min-height:0}
+  @media (orientation:portrait){
+    #settingsScreen,#logScreen{padding-right:calc(var(--sar) + 96px)}
+    #settingsCard h2,#logCard h2{padding-right:0}
+  }
+  /* layout editor bar keeps clear of the corner at every width */
+  #layoutEditBar{padding-right:calc(var(--sar) + 104px)}
+  @media (orientation:portrait){
+    #layoutEditBar{padding-right:calc(var(--sar) + 96px)}
+  }
+  /* refinements: portrait reserve, shrinkable middles, HUD corner */
+  @media (orientation:portrait){
+    #partyCard{padding-right:84px}
+    .partyHead{padding-right:0}
+  }
+  #fusePreview{max-height:54%}
+  .fusePrevMain{max-height:100%;overflow-y:auto;touch-action:pan-y;
+    overscroll-behavior:contain}
+  .abChips{min-height:36px}
+  #langGrid{flex:1 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;touch-action:pan-y;align-content:start}
+  #pauseObjective,#pauseScreen .card p,#overScreen .card p,
+  #slimeModeCard p,#strongestCard p,#deleteSaveBody,#freshConfirmBody{
+    flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y}
+  #tutorialBody{align-items:safe center}
+  @media (orientation:portrait){
+    #objective{left:calc(50% - 72px);
+      max-width:calc(100vw - var(--sal) - var(--sar) - 196px)}
+    #bossBar{left:calc(50% - 72px);
+      width:min(88vw,calc(100vw - var(--sal) - var(--sar) - 196px))}
+    #abilityBar{top:calc(var(--sat) + 188px)}
+  }
+  @media (max-height:520px){
+    #partyBody{margin-top:5px}
+    #partyTabs .tabRow{margin-top:4px}
+    #partyTabs .tabBtn{min-height:38px}
+    .abChip{min-height:32px;font-size:10.5px;padding:3px 7px}
+    .monCard:has(>.miniBtn){padding-bottom:46px}
+    .monCard .miniBtn{min-height:40px}
+  }
+
+  /* HUD corner/overlap refinements */
+  @media (orientation:landscape) and (max-height:700px){
+    #abilityBar{top:124px}
+  }
+  #hud:has(#objective.big) #bossBar{
+    top:calc(var(--obj-top) + 108px + var(--obj-y) + (var(--obj-scale) - 1)*30px)}
+  @media (orientation:portrait){
+    #hud:has(#objective.big) #bossBar{top:calc(196px + var(--obj-y))}
+  }
+
+  /* portrait culture room: hand cards are tall in three narrow
+     columns, so the list area itself scrolls (hand + standby
+     together) while the fusion panel, tabs and close stay pinned;
+     the fusion panel is capped so it cannot starve the list */
+  @media (orientation:portrait){
+    #partyList{overflow-y:auto;overscroll-behavior:contain;
+      touch-action:pan-y;-webkit-overflow-scrolling:touch;
+      padding-right:2px}
+    .standbyScroll{overflow:visible;flex:none}
+    #fuseArea{max-height:52dvh}
+    .monCard{gap:5px;padding:5px 6px}
+    .monIcon{width:34px;height:26px}
+    .monName{font-size:12.5px;line-height:1.25}
+    .monShort{font-size:11px;line-height:1.35}
+    .monState{font-size:10.5px;line-height:1.35}
+    .monCard:has(>.miniBtn){padding-bottom:48px}
+    .monCard .miniBtn{min-height:42px;min-width:48px;padding:0 8px;
+      font-size:12px}
+    #fuseCanvas{width:clamp(48px,11svh,72px)}
+  }
+  /* short landscape title: the menu top can reach the system
+     corner, so the menu keeps the same right reserve */
+  @media (orientation:landscape) and (max-height:560px) and (pointer:coarse){
+    .titleMenu{padding-right:calc(var(--sar) + 96px)}
+    .titleHero{padding-right:calc(var(--sar) + 96px)}
+  }
+  /* tall PC windows: settings/log get the same pinned-close
+     structure as phones instead of a sticky button floating
+     over the last rows */
+  @media (min-height:701px){
+    #settingsCard,#logCard{display:flex;flex-direction:column;
+      height:min(92dvh,880px);overflow:hidden}
+    #settingsBody,#logList{flex:1 1 auto;min-height:0;overflow-y:auto;
+      overscroll-behavior:contain}
+    #btnCloseSettings,#btnCloseLog{position:static;flex:none}
+  }
+
+  #partyList{scrollbar-width:thin;scrollbar-color:rgba(143,227,174,.55) transparent}
+  #partyList::-webkit-scrollbar{width:6px}
+  #partyList::-webkit-scrollbar-thumb{background:rgba(143,227,174,.55);border-radius:99px}
+
+  /* scaled HUD pieces: base width shrinks by the scale factor so
+     the visual width never exceeds the screen (dock scale 115%
+     in portrait used to push the first slot and the deploy
+     button off both edges; objective scale 140% likewise) */
+  #selectedBar{width:min(calc(540px/var(--dock-scale)),
+    calc((100vw - var(--sal) - var(--sar) - 12px)/var(--dock-scale)))}
+  @media (orientation:landscape) and (max-height:700px){
+    #selectedBar{width:min(calc(540px/var(--dock-scale)),
+      calc((100vw - var(--sal) - var(--sar) - 318px)/var(--dock-scale)))}
+  }
+  #objective{max-width:min(calc(400px/var(--obj-scale)),
+    max(calc(190px/var(--obj-scale)),
+        calc((100vw - 570px)/var(--obj-scale))))}
+  @media (orientation:landscape) and (max-width:820px){
+    #objective{max-width:min(calc(430px/var(--obj-scale)),
+      calc((100vw - 190px)/var(--obj-scale)))}
+  }
+  @media (orientation:portrait){
+    #objective{max-width:calc((100vw - var(--sal) - var(--sar) - 196px)
+      /var(--obj-scale))}
+  }
+
+  /* raised dock: prompt/toast/safe chip ride above the dock's
+     actual position, not its default spot */
+  @media (orientation:landscape) and (max-height:700px){
+    #prompt{bottom:calc(var(--sab) + var(--dock-h) + var(--dock-y) + 28px)}
+    #toast{bottom:calc(var(--sab) + var(--dock-h) + var(--dock-y) + 118px)}
+    #safeChip{bottom:calc(var(--sab) + 150px + var(--dock-y))}
+    #btnLeaveHospital{bottom:calc(var(--sab) + var(--dock-h) + var(--dock-y) + 84px)}
+  }
+
+  /* dock labels cap at two lines so a scaled-up dock on a short
+     screen cannot grow tall enough to cover the prompt/stick */
+  .handSlot .slotName,.handSlot .slotAbil{display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* long-language fixes found by the 10-language sweep:
+     hand cards taller than the list area (ru/fr names) scroll
+     inside their own grid instead of spilling over the tabs;
+     the culture-room header wraps instead of squeezing the
+     counts; clear-star rows and settings tabs wrap their labels */
+  .handGrid{flex:0 1 auto;min-height:0;overflow-y:auto;
+    overscroll-behavior:contain;touch-action:pan-y;
+    -webkit-overflow-scrolling:touch;padding-right:2px}
+  .standbyScroll{flex:1 1 0;min-height:52px}
+  .partyHead h2{white-space:normal;overflow-wrap:anywhere}
+  #partyInfo{flex:1 1 170px}
+  .setTabs button{white-space:normal;overflow-wrap:break-word;
+    line-height:1.25}
+  #titleClearStars{max-width:100%}
+  .clearRow{min-width:0}
+  .clearMode{min-width:0;overflow-wrap:anywhere}
+  @media (max-height:560px){
+    #titleClearStars{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+  @media (orientation:portrait) and (max-height:720px){
+    #titleClearStars{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+  @media (orientation:portrait){
+    /* hand grid + standby scroll separately again (the whole-list
+       scroll is no longer needed once the hand grid can shrink) */
+    #partyList{overflow:hidden}
+    .standbyScroll{overflow-y:auto}
+  }
+
+  /* hand cards keep their natural height first; the standby
+     area takes what is left (scrolling inside itself) */
+  .handGrid{max-height:calc(100% - 96px)}
+  .standbyScroll{min-height:36px}
+
+  @media (orientation:portrait){
+    .monIcon{width:30px;height:23px}
+    .monName{font-size:12px}
+    .monShort{font-size:10.5px}
+    .monState{font-size:10px}
+    .monCard:has(>.miniBtn){padding-bottom:45px}
+    .monCard .miniBtn{min-height:40px}
+  }
+
+  .handGrid{max-height:calc(100% - 84px)}
+  .standbyScroll{min-height:24px}
+</style>
+<style>
+/* duo: system pill covers top-right ~84px (closed/open-horizontal) */
+@media (min-width:440px) and (max-width:520px),(min-width:900px) and (max-width:1000px){
+  #topBtns{right:94px!important}
+  .titleStamp{right:94px!important}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="blackout"></div><div id="blackoutCaption" aria-live="polite"></div><div id="leaveSub" aria-live="polite"></div><div id="vignette"></div><div id="danger"></div><div id="safeGlow"></div>
+<div id="hideOverlay"><div id="hideText" data-i18n="ロッカーの中…息を殺している（もう一度「隠れる」で出る）">ロッカーの中…息を殺している（もう一度「隠れる」で出る）</div></div>
+
+<div id="stickZone" class="hidden"></div>
+<div id="hud" class="hidden">
+  <div id="objective">
+    <div class="label" data-i18n="目的">目的</div>
+    <div id="objectiveText"></div>
+    <div id="guide"><span id="guideArrow">⬆</span><span id="guideText"></span></div>
+    <div id="hint"></div>
+  </div>
+  <div id="bossBar" class="hidden">
+    <div id="bossName" data-i18n="夜の院長">夜の院長</div>
+    <div id="bossHpWrap"><div id="bossHpFill"></div></div>
+    <div id="bossWarn"></div>
+  </div>
+  <div id="standbyChip" class="hidden"></div>
+  <div id="abilityBar"></div>
+  <div id="warnIcon" data-i18n="⚠ 怨霊が近い…！">⚠ 怨霊が近い…！</div>
+  <div id="safeChip" data-i18n="✦ 安全地帯">✦ 安全地帯</div>
+  <div id="topBtns">
+    <button class="iconBtn" id="btnLog" aria-label="記録を見る">📖</button>
+    <button class="iconBtn" id="btnFlash" aria-label="懐中電灯">🔦</button>
+    <button class="iconBtn" id="btnMute" aria-label="音のオン・オフ">🔊</button>
+    <button class="iconBtn" id="btnPause" aria-label="一時停止">⏸</button>
+  </div>
+  <div id="crosshair"></div>
+  <div id="toast"></div>
+  <button type="button" id="prompt" class="hidden" aria-label="調べる"></button>
+  <button type="button" id="btnLeaveHospital" data-i18n="病院から出る" class="hidden">病院から出る</button>
+  <div id="selectedBar">
+    <div id="handDock">
+      <button class="handSlot empty" data-slot="0" aria-label="手持ち1枠目">
+        <span class="slotKey">1</span><span class="slotState"></span>
+        <canvas width="96" height="72"></canvas>
+        <span class="slotName">空き</span><span class="slotAbil"></span><span class="curseFill"></span><span class="crackFill"></span>
+      </button>
+      <button class="handSlot empty" data-slot="1" aria-label="手持ち2枠目">
+        <span class="slotKey">2</span><span class="slotState"></span>
+        <canvas width="96" height="72"></canvas>
+        <span class="slotName">空き</span><span class="slotAbil"></span><span class="curseFill"></span><span class="crackFill"></span>
+      </button>
+      <button class="handSlot empty" data-slot="2" aria-label="手持ち3枠目">
+        <span class="slotKey">3</span><span class="slotState"></span>
+        <canvas width="96" height="72"></canvas>
+        <span class="slotName">空き</span><span class="slotAbil"></span><span class="curseFill"></span><span class="crackFill"></span>
+      </button>
+    </div>
+    <button id="btnDeploy" data-i18n="全員配置">全員配置</button>
+  </div>
+  <div id="selectedDetail" aria-live="polite">
+    <div id="selectedDetailBody"></div>
+    <button id="btnCloseDetail" aria-label="モンスター詳細を閉じる">×</button>
+  </div>
+  <div id="staminaWrap"><div id="staminaLabel" data-i18n="スタミナ">スタミナ</div><div id="staminaBar"><div id="staminaFill"></div></div></div>
+</div>
+
+<div id="touchUI" class="hidden">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <div id="touchBtns">
+    <button class="tBtn" id="btnInteract" data-i18n="調べる">調べる</button>
+    <button class="tBtn" id="btnDash" data-i18n="ダッシュ">ダッシュ</button>
+    <button class="tBtn" id="btnHide" data-i18n="隠れる">隠れる</button>
+  </div>
+</div>
+
+<div class="overlay" id="titleScreen">
+  <div id="titleScene" aria-hidden="true">
+    <svg class="corridor" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <defs>
+        <linearGradient id="ceilGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0a1114"/><stop offset="1" stop-color="#1b2a2c"/>
+        </linearGradient>
+        <linearGradient id="wallLGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#0d1718"/><stop offset="1" stop-color="#2b3d3a"/>
+        </linearGradient>
+        <linearGradient id="wallRGrad" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stop-color="#0b1416"/><stop offset="1" stop-color="#273a38"/>
+        </linearGradient>
+        <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#22312f"/><stop offset="1" stop-color="#05090a"/>
+        </linearGradient>
+        <radialGradient id="doorGlow" cx=".5" cy=".45" r=".65">
+          <stop offset="0" stop-color="#33504a" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#060b0c" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#dff5e2" stop-opacity=".8"/>
+          <stop offset="1" stop-color="#dff5e2" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="ghostGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#aebfb4" stop-opacity=".75"/>
+          <stop offset=".55" stop-color="#5d7168" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#2c3a36" stop-opacity=".12"/>
+        </linearGradient>
+        <filter id="blur3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+        <filter id="blur14" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="blur30" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="30"/></filter>
+      </defs>
+      <rect width="1600" height="900" fill="#04090b"/>
+      <!-- corridor shell -->
+      <polygon points="0,0 1600,0 980,230 620,230" fill="url(#ceilGrad)"/>
+      <polygon points="0,900 1600,900 980,670 620,670" fill="url(#floorGrad)"/>
+      <polygon points="0,0 620,230 620,670 0,900" fill="url(#wallLGrad)"/>
+      <polygon points="1600,0 980,230 980,670 1600,900" fill="url(#wallRGrad)"/>
+      <rect x="620" y="230" width="360" height="440" fill="#16221f"/>
+      <rect x="620" y="230" width="360" height="440" fill="url(#doorGlow)"/>
+      <!-- ceiling beams and pipes -->
+      <g stroke="#060b0c" stroke-width="10" opacity=".65">
+        <line x1="180" y1="0" x2="680" y2="230"/><line x1="1420" y1="0" x2="920" y2="230"/>
+        <line x1="480" y1="0" x2="740" y2="230"/><line x1="1120" y1="0" x2="860" y2="230"/>
+      </g>
+      <g stroke="#31463f" stroke-width="5" opacity=".7">
+        <line x1="90" y1="26" x2="636" y2="246"/><line x1="1510" y1="26" x2="964" y2="246"/>
+      </g>
+      <!-- floor tiles rushing toward the door -->
+      <g stroke="#0a1214" stroke-width="4" opacity=".8">
+        <line x1="60" y1="900" x2="680" y2="670"/><line x1="420" y1="900" x2="740" y2="670"/>
+        <line x1="800" y1="900" x2="800" y2="670"/><line x1="1180" y1="900" x2="860" y2="670"/>
+        <line x1="1540" y1="900" x2="920" y2="670"/>
+        <line x1="180" y1="806" x2="1420" y2="806"/><line x1="390" y1="742" x2="1210" y2="742"/>
+        <line x1="530" y1="700" x2="1070" y2="700"/>
+      </g>
+      <ellipse cx="800" cy="742" rx="330" ry="42" fill="#bfe6cc" opacity=".08" filter="url(#blur30)"/>
+      <!-- wall rails, baseboards, grime -->
+      <g stroke="#101d1b" stroke-width="9" opacity=".85">
+        <line x1="0" y1="452" x2="620" y2="462"/><line x1="1600" y1="452" x2="980" y2="462"/>
+      </g>
+      <g stroke="#46584e" stroke-width="3" opacity=".55">
+        <line x1="0" y1="440" x2="620" y2="450"/><line x1="1600" y1="440" x2="980" y2="450"/>
+      </g>
+      <g fill="#0a130f" opacity=".55" filter="url(#blur14)">
+        <ellipse cx="215" cy="150" rx="150" ry="58"/><ellipse cx="1385" cy="170" rx="165" ry="64"/>
+        <ellipse cx="470" cy="640" rx="90" ry="46"/><ellipse cx="1140" cy="630" rx="96" ry="50"/>
+        <ellipse cx="800" cy="252" rx="190" ry="34"/>
+      </g>
+      <g fill="#24382c" opacity=".5" filter="url(#blur14)">
+        <ellipse cx="120" cy="560" rx="70" ry="130"/><ellipse cx="1490" cy="545" rx="76" ry="140"/>
+      </g>
+      <polyline points="352,120 372,205 356,282 384,368" fill="none" stroke="#070d0e" stroke-width="3" opacity=".7"/>
+      <polyline points="1252,110 1234,198 1256,276 1228,352" fill="none" stroke="#070d0e" stroke-width="3" opacity=".7"/>
+      <!-- doors, left -->
+      <g>
+        <polygon points="128,208 288,254 288,762 128,828" fill="#0e1a1c" stroke="#3d544c" stroke-width="5"/>
+        <polygon points="152,252 262,284 262,452 152,420" fill="#13272a" stroke="#2c443e" stroke-width="3"/>
+        <polygon points="152,486 262,508 262,712 152,768" fill="#0b1618" stroke="#243a35" stroke-width="3"/>
+        <circle cx="252" cy="528" r="8" fill="#7d8b80"/>
+        <polygon points="398,284 522,316 522,702 398,738" fill="#10201f" stroke="#3d544c" stroke-width="4"/>
+        <polygon points="418,322 500,342 500,468 418,450" fill="#9fc4b2" opacity=".16"/>
+        <circle cx="492" cy="528" r="6" fill="#7d8b80"/>
+        <polygon points="554,334 606,348 606,666 554,678" fill="#0d1b1c" stroke="#35504a" stroke-width="3"/>
+      </g>
+      <!-- doors and windows, right -->
+      <g>
+        <polygon points="1472,208 1312,254 1312,762 1472,828" fill="#0d191b" stroke="#3d544c" stroke-width="5"/>
+        <polygon points="1448,252 1338,284 1338,452 1448,420" fill="#b9d8c8" opacity=".13" stroke="#2c443e" stroke-width="3"/>
+        <polygon points="1448,486 1338,508 1338,712 1448,768" fill="#0a1517" stroke="#243a35" stroke-width="3"/>
+        <circle cx="1348" cy="528" r="8" fill="#7d8b80"/>
+        <polygon points="1202,284 1078,316 1078,702 1202,738" fill="#0f1f1e" stroke="#3d544c" stroke-width="4"/>
+        <polygon points="1182,322 1100,342 1100,468 1182,450" fill="#0a1416" stroke="#2c443e" stroke-width="3"/>
+        <circle cx="1108" cy="528" r="6" fill="#7d8b80"/>
+        <polygon points="1046,334 994,348 994,666 1046,678" fill="#0c1a1b" stroke="#35504a" stroke-width="3"/>
+      </g>
+      <!-- the open doorway, and who is standing in it -->
+      <rect x="716" y="296" width="168" height="374" fill="#020505"/>
+      <rect x="716" y="296" width="168" height="374" fill="none" stroke="#42584f" stroke-width="5"/>
+      <rect x="742" y="256" width="116" height="27" rx="3" fill="#26382f" stroke="#4c665a" stroke-width="2"/>
+      <g stroke="#8fa89a" stroke-width="3" opacity=".65">
+        <line x1="758" y1="270" x2="842" y2="270"/>
+      </g>
+      <g class="ghostFigure" filter="url(#blur3)">
+        <path d="M800,302 C762,302 746,338 749,392 L733,648 L759,614 L778,652 L800,616 L823,652 L842,614 L867,648 L851,392 C854,338 838,302 800,302 Z"
+          fill="url(#ghostGrad)"/>
+        <path d="M752,400 C728,470 720,545 726,612" fill="none" stroke="#7d9487" stroke-width="13"
+          stroke-linecap="round" opacity=".5"/>
+        <path d="M848,400 C872,470 880,545 874,612" fill="none" stroke="#7d9487" stroke-width="13"
+          stroke-linecap="round" opacity=".5"/>
+        <path d="M772,316 C764,380 766,450 758,520 M828,316 C836,380 834,450 842,520"
+          fill="none" stroke="#10181a" stroke-width="9" opacity=".55"/>
+        <g class="ghostEyes" fill="#eaf6ec">
+          <ellipse cx="784" cy="366" rx="5" ry="8"/><ellipse cx="816" cy="366" rx="5" ry="8"/>
+        </g>
+        <ellipse cx="800" cy="398" rx="7" ry="13" fill="#0a1112" opacity=".8"/>
+      </g>
+      <!-- ceiling lights: the far one cannot stay lit -->
+      <g>
+        <polygon points="560,96 1040,96 1180,720 420,720" fill="#cfe9d4" opacity=".045"/>
+        <rect x="548" y="66" width="504" height="17" rx="8" fill="#cfe4d2" opacity=".5"/>
+        <ellipse cx="800" cy="76" rx="360" ry="52" fill="url(#lampGlow)" opacity=".5"/>
+        <rect x="632" y="142" width="336" height="13" rx="6" fill="#d8efdc" opacity=".62"/>
+        <ellipse cx="800" cy="150" rx="255" ry="42" fill="url(#lampGlow)" opacity=".55"/>
+        <g class="flickerTube">
+          <rect x="700" y="196" width="200" height="10" rx="5" fill="#eaffef"/>
+          <ellipse cx="800" cy="202" rx="170" ry="34" fill="url(#lampGlow)"/>
+          <polygon points="706,206 894,206 980,670 620,670" fill="#d9f2de" opacity=".07"/>
+        </g>
+      </g>
+      <!-- IV stand, left foreground -->
+      <g stroke="#060b0c" stroke-width="9" stroke-linecap="round" opacity=".92">
+        <line x1="212" y1="330" x2="212" y2="818"/>
+        <line x1="150" y1="346" x2="212" y2="330"/><line x1="274" y1="346" x2="212" y2="330"/>
+        <line x1="212" y1="818" x2="150" y2="852"/><line x1="212" y1="818" x2="276" y2="852"/>
+      </g>
+      <rect x="118" y="350" width="58" height="96" rx="16" fill="#0d1c1e" stroke="#33504a" stroke-width="3" opacity=".95"/>
+      <path d="M147,446 C150,540 196,600 232,690" fill="none" stroke="#060b0c" stroke-width="5" opacity=".8"/>
+      <circle cx="146" cy="858" r="13" fill="#060b0c"/><circle cx="280" cy="858" r="13" fill="#060b0c"/>
+      <!-- gurney, right foreground -->
+      <g opacity=".94">
+        <polygon points="1210,700 1568,642 1600,690 1252,762" fill="#0a1517"/>
+        <polygon points="1236,688 1430,656 1496,672 1304,716" fill="#1c2c2a"/>
+        <ellipse cx="1372" cy="672" rx="92" ry="24" fill="#243832"/>
+        <g stroke="#060b0c" stroke-width="10" stroke-linecap="round">
+          <line x1="1290" y1="750" x2="1262" y2="848"/><line x1="1496" y1="712" x2="1524" y2="824"/>
+          <line x1="1276" y1="806" x2="1512" y2="772"/>
+        </g>
+        <circle cx="1258" cy="856" r="15" fill="#060b0c"/><circle cx="1528" cy="832" r="15" fill="#060b0c"/>
+      </g>
+      <!-- fog crawling along the floor -->
+      <ellipse class="fogBand" cx="760" cy="786" rx="760" ry="72" fill="#cfe4d6" opacity=".10" filter="url(#blur30)"/>
+      <ellipse class="fogBand f2" cx="850" cy="668" rx="430" ry="46" fill="#cfe4d6" opacity=".09" filter="url(#blur30)"/>
+      <ellipse class="fogBand" cx="800" cy="872" rx="900" ry="64" fill="#a9c8b8" opacity=".08" filter="url(#blur30)"/>
+    </svg>
+    <div class="titleWash"></div>
+    <div class="titleGrain"></div>
+    <div class="titleVignette"></div>
+  </div>
+  <div class="card" id="titleCard">
+    <div class="titleHero">
+      <h1 id="gameTitle"><span class="blood">怨霊</span>キメラモンスターズ</h1>
+      <div class="titleSub" data-i18n="廃病院編">廃病院編</div>
+    </div>
+    <div class="titleSpacer">
+      <div class="titleSlimeWrap" id="titleSlimeWrap">
+        <div class="slimeBubble" id="titleSlimeBubble" data-i18n="約束、守れたね！">約束、守れたね！</div>
+        <svg viewBox="0 0 140 112" focusable="false">
+          <defs>
+            <linearGradient id="titleSlimeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#bdefff"/><stop offset=".5" stop-color="#35aef0"/>
+              <stop offset="1" stop-color="#1470c8"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="102" rx="55" ry="8" fill="#000" opacity=".4"/>
+          <g class="slimeSquash">
+            
+            <path d="M18,96 C8,80 11,63 25,57 C29,37 47,25 70,25 C93,25 111,37 115,57 C129,63 132,80 122,96 C100,104 40,104 18,96 Z"
+              fill="url(#titleSlimeGrad) #2fa8e8" stroke="rgba(205,242,255,.85)" stroke-width="2"/>
+            <ellipse cx="47" cy="42" rx="17" ry="9" fill="#fff" opacity=".55" transform="rotate(-18 47 42)"/>
+            <ellipse cx="40" cy="76" rx="9" ry="5" fill="#ff9db4" opacity=".65"/>
+            <ellipse cx="100" cy="76" rx="9" ry="5" fill="#ff9db4" opacity=".65"/>
+            <ellipse class="slimeEye" cx="55" cy="64" rx="5.5" ry="8.5" fill="#12303f"/>
+            <ellipse class="slimeEye" cx="85" cy="64" rx="5.5" ry="8.5" fill="#12303f"/>
+            <circle cx="57" cy="61" r="1.8" fill="#fff"/><circle cx="87" cy="61" r="1.8" fill="#fff"/>
+            <path d="M62,78 Q70,85 78,78" fill="none" stroke="#12303f" stroke-width="3.4" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="titleMenu">
+      <div class="titleMenuInner titleMenuMinimal">
+        <div class="titleStartRow">
+          <button class="bigBtn hidden" id="btnContinue">▶ 続きから</button>
+          <button class="bigBtn" id="btnStart">▶　脱出をはじめる</button>
+        </div>
+        <p class="titleSaveInfo hidden" id="titleSaveInfo"></p>
+        <div id="slimeModeRow" class="hidden">
+          <div class="scareLabel" data-i18n="モード">モード</div>
+          <div class="skillChoice">
+            <button type="button" id="btnModeParty" data-i18n="通常モード">通常モード</button>
+            <button type="button" id="btnModeHard" class="hidden" data-i18n="通常ハード">通常ハード</button>
+            <button type="button" id="btnModeSlime" data-i18n="スライムと一緒">スライムと一緒</button>
+            <button type="button" id="btnModeStrongest" class="hidden" data-i18n="★ 最強スライム">★ 最強スライム</button>
+          </div>
+        </div>
+        <div id="titleClearStars" class="hidden" aria-label="クリア状況"></div>
+        <p id="titleTrueHint" class="hidden"></p>
+        <div style="display:flex;gap:8px">
+          <button class="subBtn" id="btnTitleSettings" data-i18n="⚙ 設定" style="flex:1">⚙ 設定</button>
+          <button class="subBtn" id="btnTitleLog" data-i18n="📖 記録" style="flex:1">📖 記録</button>
+        </div>
+        <p class="warn titleWarn" data-i18n="🔊 音が出ます。音量注意。">🔊 音が出ます。音量注意。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="layoutEditScreen" role="dialog" aria-modal="true" aria-label="レイアウト編集">
+  <div id="layoutEditBar">
+    <button id="btnLayoutCancel" type="button">保存せず閉じる</button>
+    <div class="leTitle">レイアウト編集<small>1本指ドラッグで移動、2本指ピンチで大きさ調整。右上は時刻・電波のため空けてあるよ</small></div>
+    <button id="btnLayoutReset" type="button">リセット</button>
+    <button id="btnLayoutSave" type="button">保存して閉じる</button>
+  </div>
+  <div id="layoutStage" class="stickPreview"></div>
+</div>
+<div id="saveChip" aria-live="polite"></div>
+<div id="fpsChip" class="hidden"></div>
+<div id="bootScreen" role="status" aria-label="Loading">
+  <div class="bootInner">
+    <div class="bootSlime" aria-hidden="true"></div>
+    <p id="bootText">読み込み中…</p>
+    <p id="bootSub">病院を準備しています。少し待ってね。<br>Loading…</p>
+    <button id="btnBootRetry" class="hidden" type="button">再読み込み / Reload</button>
+  </div>
+</div>
+<div id="rotateScreen" role="dialog" aria-modal="true" aria-label="Rotate">
+  <div class="rotateInner">
+    <div class="rotateIcon" aria-hidden="true">📱<span class="rotateArrow">↻</span></div>
+    <h2 data-i18n="基本は横画面です">基本は横画面です</h2>
+    <p data-i18n="縦画面は端末によって操作できる場合があります。">縦画面は端末によって操作できる場合があります。</p>
+    <button id="btnPortraitProceed" type="button" data-i18n="縦画面のまま進む">縦画面のまま進む</button>
+    <p class="rotateEn">Landscape is recommended. You can also continue in portrait.</p>
+  </div>
+</div>
+<div class="overlay hidden" id="langScreen" role="dialog" aria-modal="true" aria-label="Language">
+  <div class="card" id="langCard">
+    <div class="langGlobe" aria-hidden="true">🌐</div>
+    <h2 id="langTitle">言語を選んでください</h2>
+    <p id="langSub">Choose your language</p>
+    <div id="langGrid"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseScreen">
+  <div class="card">
+    <h2 data-i18n="一時停止中">一時停止中</h2>
+    <p id="pauseObjective" style="color:#eef2ea;font-weight:700"></p>
+    <button class="bigBtn" id="btnResume" data-i18n="つづける">つづける</button>
+    <div style="display:flex;gap:8px">
+      <button class="subBtn" id="btnPauseSettings" data-i18n="⚙ 設定" style="flex:1">⚙ 設定</button>
+      <button class="subBtn" id="btnPauseLog" data-i18n="📖 記録" style="flex:1">📖 記録</button>
+    </div>
+    <button class="subBtn" id="btnRestart" data-i18n="チェックポイントからやり直す">チェックポイントからやり直す</button>
+    <button class="subBtn" id="btnToTitle" data-i18n="タイトルへ戻る">タイトルへ戻る</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overScreen">
+  <div class="card">
+    <h2 data-i18n="つかまった…">つかまった…</h2>
+    <p id="overText" data-i18n="冷たい手が、肩に触れた。">冷たい手が、肩に触れた。</p>
+    <p data-i18n="緑の円の中は安全地帯。角や扉の前に配置しよう。">緑の円の中は安全地帯。角や扉の前に配置しよう。</p>
+    <button class="bigBtn" id="btnRetry" data-i18n="チェックポイントから再開">チェックポイントから再開</button>
+  </div>
+</div>
+
+<div id="whiteout"></div>
+<div class="overlay hidden" id="leaveScreen">
+  <div class="card" id="leaveCard">
+    <div class="endScene end-good" id="leaveScene" aria-hidden="true">
+      <div class="windowSpirits" aria-hidden="true">
+        <svg viewBox="0 0 640 214" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <!-- hospital facade at dawn: spirits quietly watching from the windows -->
+          <g fill="#1c2226" opacity=".92">
+            <rect x="0" y="18" width="150" height="196"/>
+            <rect x="490" y="18" width="150" height="196"/>
+            <rect x="0" y="8" width="164" height="14"/>
+            <rect x="476" y="8" width="164" height="14"/>
+          </g>
+          <g fill="#f4d9a0" opacity=".85">
+            <rect x="22" y="42" width="34" height="46"/><rect x="72" y="42" width="34" height="46"/>
+            <rect x="22" y="108" width="34" height="46"/><rect x="72" y="108" width="34" height="46"/>
+            <rect x="534" y="42" width="34" height="46"/><rect x="584" y="42" width="34" height="46"/>
+            <rect x="534" y="108" width="34" height="46"/><rect x="584" y="108" width="34" height="46"/>
+          </g>
+          <g fill="#141a1e">
+            <!-- nurse silhouette, long hair -->
+            <circle cx="39" cy="62" r="9"/><path d="M27,88 L31,68 L47,68 L51,88 Z"/>
+            <rect x="29" y="56" width="5" height="30"/><rect x="44" y="56" width="5" height="30"/>
+            <!-- round one-eyed spirit -->
+            <circle cx="89" cy="66" r="13"/>
+            <!-- bandaged patient -->
+            <circle cx="39" cy="128" r="9"/><path d="M27,154 L31,134 L47,134 L51,154 Z"/>
+            <!-- dog ears -->
+            <circle cx="89" cy="134" r="11"/>
+            <path d="M80,126 L76,112 L88,120 Z"/><path d="M98,126 L102,112 L90,120 Z"/>
+            <!-- surgeon with cap -->
+            <circle cx="551" cy="62" r="9"/><path d="M539,88 L543,68 L559,68 L563,88 Z"/>
+            <rect x="540" y="50" width="22" height="7" rx="3"/>
+            <!-- bat wings -->
+            <circle cx="601" cy="66" r="11"/>
+            <path d="M592,62 L574,50 L580,72 Z"/><path d="M610,62 L628,50 L622,72 Z"/>
+            <!-- lantern bearer -->
+            <circle cx="551" cy="128" r="9"/><path d="M539,154 L543,134 L559,134 L563,154 Z"/>
+            <!-- tall director -->
+            <circle cx="601" cy="124" r="10"/><path d="M587,154 L592,132 L610,132 L615,154 Z"/>
+            <path d="M592,118 L586,104 L596,112 Z"/><path d="M610,118 L616,104 L606,112 Z"/>
+          </g>
+          <g fill="#fff6da">
+            <circle cx="36" cy="62" r="1.8"/><circle cx="42" cy="62" r="1.8"/>
+            <circle cx="89" cy="66" r="3.4"/>
+            <circle cx="36" cy="128" r="1.8"/><circle cx="42" cy="128" r="1.8"/>
+            <circle cx="85" cy="134" r="1.8"/><circle cx="93" cy="134" r="1.8"/>
+            <circle cx="548" cy="62" r="1.8"/><circle cx="554" cy="62" r="1.8"/>
+            <circle cx="597" cy="66" r="1.8"/><circle cx="605" cy="66" r="1.8"/>
+            <circle cx="548" cy="128" r="1.8"/><circle cx="554" cy="128" r="1.8"/>
+            <circle cx="597" cy="124" r="1.9"/><circle cx="605" cy="124" r="1.9"/>
+          </g>
+          <circle cx="568" cy="140" r="7" fill="#ffd9a0" opacity=".9"/>
+        </svg>
+      </div>
+      <svg class="endHero" viewBox="0 0 88 168" focusable="false">
+        <!-- one plain human silhouette: head, two arms, two legs -->
+        <circle cx="44" cy="18" r="14" fill="#14181a"/>
+        <path d="M44,31 L29,39 C21,51 17,77 18,103 L27,105
+                 C27,88 29,72 32,61 L33,93 L34,157 L43,157 L44,107
+                 L45,157 L54,157 L55,93 L56,61
+                 C59,72 61,88 61,105 L70,103
+                 C71,77 67,51 59,39 Z" fill="#161c1e"/>
+      </svg>
+      <div class="endGap"></div>
+      <div class="endSpark">✦ ✦</div>
+      <div class="endCompanion">
+        <svg class="slimeArt" viewBox="0 0 140 112" focusable="false">
+          <defs>
+            <linearGradient id="leaveSlimeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#aee6ff"/><stop offset=".55" stop-color="#4db8e8"/>
+              <stop offset="1" stop-color="#2277b8"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="102" rx="55" ry="8" fill="#000" opacity=".3"/>
+          <g class="slimeSquash">
+            
+            <path d="M18,96 C8,80 11,63 25,57 C29,37 47,25 70,25 C93,25 111,37 115,57 C129,63 132,80 122,96 C100,104 40,104 18,96 Z"
+              fill="url(#leaveSlimeGrad)" stroke="rgba(220,245,255,.7)" stroke-width="2"/>
+            <ellipse cx="47" cy="42" rx="17" ry="9" fill="#fff" opacity=".55" transform="rotate(-18 47 42)"/>
+            <g class="slimeFace">
+              <ellipse cx="40" cy="76" rx="9" ry="5" fill="#ff9db4" opacity=".65"/>
+              <ellipse cx="100" cy="76" rx="9" ry="5" fill="#ff9db4" opacity=".65"/>
+              <ellipse class="slimeEye" cx="55" cy="64" rx="5.5" ry="8.5" fill="#12303f"/>
+              <ellipse class="slimeEye" cx="85" cy="64" rx="5.5" ry="8.5" fill="#12303f"/>
+              <circle cx="57" cy="61" r="1.8" fill="#fff"/><circle cx="87" cy="61" r="1.8" fill="#fff"/>
+              <path d="M62,78 Q70,85 78,78" fill="none" stroke="#12303f" stroke-width="3.4" stroke-linecap="round"/>
+            </g>
+            <g class="slimeBack">
+              <path d="M52,58 C62,48 80,48 88,60 C94,70 86,82 74,82 C64,82 58,73 64,66"
+                fill="none" stroke="rgba(18,64,92,.45)" stroke-width="4" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <svg class="nareArt" viewBox="0 0 190 118" focusable="false">
+          <defs>
+            <linearGradient id="leaveNareGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#4c4636"/><stop offset=".5" stop-color="#2e2b20"/>
+              <stop offset="1" stop-color="#14130e"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="95" cy="104" rx="88" ry="12" fill="#100f0a" opacity=".75"/>
+          <path d="M14,102 C40,92 66,108 96,100 C128,92 154,106 178,100 C160,112 34,114 14,102 Z" fill="#1d1b13"/>
+          <g class="nareOoze">
+            <path d="M34,100 C26,66 44,34 78,26 C96,12 124,18 136,38 C156,50 162,78 152,100 C118,108 66,108 34,100 Z"
+              fill="url(#leaveNareGrad)"/>
+            <path d="M52,44 C60,34 76,30 88,36 C74,40 62,48 56,60 C50,54 48,50 52,44 Z" fill="#6b7250" opacity=".55"/>
+            <path d="M118,34 C130,40 138,52 138,66 C130,56 122,48 112,44 C112,38 114,34 118,34 Z" fill="#565c40" opacity=".5"/>
+            <path d="M44,88 C42,98 46,104 52,104 C56,98 54,90 50,84 Z M140,84 C138,96 142,104 148,103 C152,96 149,86 144,80 Z"
+              fill="#24221a"/>
+            <circle cx="66" cy="52" r="6" fill="#3d4030"/><circle cx="122" cy="70" r="8" fill="#333625"/>
+            <circle cx="96" cy="34" r="4.5" fill="#454a36"/>
+            <path d="M74,66 Q86,60 98,66" fill="none" stroke="#0c0d09" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="86" cy="70" r="3.4" fill="#c9c4a8" opacity=".8"/>
+            <path d="M78,88 Q86,82 94,88 Q102,94 110,87" fill="none" stroke="#080907" stroke-width="4.4" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="endBubble" id="leaveBubble" data-i18n="約束、守れたね！">約束、守れたね！</div>
+      <div class="endCaption" id="leaveCaption" data-i18n="ふたりで、朝の光の中へ。">ふたりで、朝の光の中へ。</div>
+    </div>
+    <p id="leaveLine"></p><p id="leaveStats"></p><p id="leaveHint" class="hidden"></p>
+    <button class="bigBtn" id="btnLeaveTitle" data-i18n="タイトルへ">タイトルへ</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="recruitScreen">
+  <div class="card" id="recruitCard">
+    <canvas id="recruitCanvas" width="192" height="144"></canvas>
+    <div id="recruitTitle"></div>
+    <div id="recruitAsk" data-i18n="仲間にしますか？">仲間にしますか？</div>
+    <div id="recruitSub"></div>
+    <div class="recruitBtns">
+      <button class="recruitBtn" id="btnRecruit"><span data-i18n="仲間にする">仲間にする</span><small id="recruitKeyHint">Eキー</small></button>
+      <button class="recruitBtn" id="btnSpare"><span data-i18n="見逃す">見逃す</span><small id="declineKeyHint">Xキー</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="slimeModePopup" role="dialog" aria-modal="true">
+  <div class="card" id="slimeModeCard">
+    <div class="slimeModeIcon" aria-hidden="true"></div>
+    <h2 data-i18n="スライムと一緒モードが追加されました">スライムと一緒モードが追加されました</h2>
+    <p data-i18n="仲間は増やせない。相棒のアオスライムと、ふたりだけで脱出するモードだよ。タイトルで選べるよ。">仲間は増やせない。相棒のアオスライムと、ふたりだけで脱出するモードだよ。タイトルで選べるよ。</p>
+    <p data-i18n="★最強スライムも一緒に選べるようになったよ。">★最強スライムも一緒に選べるようになったよ。</p>
+    <button class="bigBtn" id="btnSlimeModeClose" data-i18n="閉じる">閉じる</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="strongestScreen" role="dialog" aria-modal="true">
+  <div class="card" id="strongestCard">
+    <div class="slimeModeIcon strongestIcon" aria-hidden="true"></div>
+    <h2 data-i18n="最強スライム">最強スライム</h2>
+    <p data-i18n="特性を4つまで選んでね。タップで入れ替えられるよ。">特性を4つまで選んでね。タップで入れ替えられるよ。</p>
+    <p id="strongestCount"></p>
+    <div id="strongestAbilities"></div>
+    <p class="strongestNote" data-i18n="安全地帯は大きく、咆哮も呪いも効かない。迎撃も速くて強いよ。">安全地帯は大きく、咆哮も呪いも効かない。迎撃も速くて強いよ。</p>
+    <div class="recruitBtns">
+      <button class="recruitBtn" id="btnStrongestBack"><span data-i18n="戻る">戻る</span></button>
+      <button class="recruitBtn" id="btnStrongestStart"><span data-i18n="この最強スライムで始める">この最強スライムで始める</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="tutorialScreen">
+  <div class="card" id="tutorialCard">
+    <div id="tutorialStep" data-i18n="チュートリアル">チュートリアル</div>
+    <h2 id="tutorialTitle"></h2>
+    <div id="tutorialIcon" aria-hidden="true"></div>
+    <p id="tutorialBody"></p>
+    <div class="tutDots" id="tutorialDots"></div>
+    <div class="pageNav">
+      <button class="subBtn backBtn" id="btnTutorialBack" data-i18n="← 戻る" disabled>← 戻る</button>
+      <button class="bigBtn" id="btnTutorialNext" data-i18n="次へ →">次へ →</button>
+    </div>
+    <button class="subBtn" id="btnTutorialSkip" data-i18n="スキップ">スキップ</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="storyScreen">
+  <div class="card" id="storyCard">
+    <div id="storyTitle"></div>
+    <p id="storyBody"></p>
+    <div class="tutDots" id="storyDots"></div>
+    <div class="pageNav">
+      <button class="subBtn backBtn" id="btnStoryBack" data-i18n="← 戻る" disabled>← 戻る</button>
+      <button class="bigBtn" id="btnStoryNext" data-i18n="次へ →">次へ →</button>
+    </div>
+    <button class="subBtn" id="btnStorySkip" data-i18n="スキップ">スキップ</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="warnScreen" style="z-index:15">
+  <div class="card" id="warnCard" style="text-align:left">
+    <div id="warnTitle">相棒スライム</div>
+    <p id="warnBody" style="font-size:calc(17px*var(--text-scale));line-height:2;color:#fff;
+      min-height:4.2em;text-shadow:0 1px 4px #000;white-space:pre-wrap;margin:14px 2px 6px"></p>
+    <div class="tutDots" id="warnDots"></div>
+    <button class="bigBtn" id="btnWarnProceed" data-i18n="それでも配合する" style="background:#7d2e2e">それでも配合する</button>
+    <button class="subBtn" id="btnWarnCancel" data-i18n="やめる">やめる</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="logScreen">
+  <div class="card" id="logCard">
+    <h2 data-i18n="記録">記録</h2>
+    <div id="logList"></div>
+    <button class="bigBtn" id="btnCloseLog" data-i18n="とじる">とじる</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="settingsScreen">
+  <div class="card" id="settingsCard">
+    <h2 data-i18n="設定">設定</h2>
+    <div id="settingsBody"></div>
+    <button class="bigBtn" id="btnCloseSettings" data-i18n="とじる">とじる</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="deleteSaveScreen" role="alertdialog" aria-modal="true"
+  aria-labelledby="deleteSaveTitle" aria-describedby="deleteSaveBody">
+  <div class="card" id="deleteSaveCard">
+    <h2 id="deleteSaveTitle" data-i18n="本当に削除する？">本当に削除する？</h2>
+    <p id="deleteSaveBody" data-i18n="進行・図鑑・解放したモード・クリアの印がすべて消えて、最初の状態に戻るよ。元に戻せないよ。設定は残るよ。">進行・図鑑・解放したモード・クリアの印がすべて消えて、最初の状態に戻るよ。元に戻せないよ。設定は残るよ。</p>
+    <p class="warn hidden" id="deleteSaveError" data-i18n="削除できなかったよ。もう一度試してね。">削除できなかったよ。もう一度試してね。</p>
+    <div class="deleteSaveBtns">
+      <button class="subBtn" id="btnDeleteSaveCancel" data-i18n="キャンセル">キャンセル</button>
+      <button class="subBtn" id="btnDeleteSaveConfirm" data-i18n="削除する">削除する</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="freshConfirmScreen" role="alertdialog" aria-modal="true"
+  aria-labelledby="freshConfirmBody">
+  <div class="card" id="freshConfirmCard">
+    <p id="freshConfirmBody"></p>
+    <div class="deleteSaveBtns">
+      <button class="subBtn" id="btnFreshCancel" data-i18n="やめる">やめる</button>
+      <button class="subBtn" id="btnFreshConfirm" data-i18n="最初から始める">最初から始める</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="partyScreen">
+  <div class="card" id="partyCard">
+    <div class="partyHead">
+      <h2 id="partyTitle" data-i18n="培養液の部屋">培養液の部屋</h2>
+      <p id="partyInfo"></p>
+      <button id="btnCloseParty" data-i18n="とじる">とじる</button>
+    </div>
+    <div id="partyBody">
+      <div id="partyList"></div>
+      <div id="fuseArea"></div>
+    </div>
+    <div id="partyTabs"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="swapScreen">
+  <div class="card" id="swapCard">
+    <div class="swapTarget" id="swapTarget"></div>
+    <div class="secTitle" data-i18n="入れ替える枠">入れ替える枠</div>
+    <div id="swapSlots"></div>
+    <button class="bigBtn" id="btnCloseSwap" data-i18n="とじる">とじる</button>
+  </div>
+</div>
+
+<div id="monDetailPop" class="hidden" aria-live="polite">
+  <div id="monDetailBody"></div>
+  <button id="btnCloseMonDetail" aria-label="詳細を閉じる">×</button>
+</div>
+
+<script>
+/* Load the engine + game after the title DOM is ready. The boot
+   loader covers the title until game.js signals readiness
+   (window.__onryoReady), so no button is ever tappable-but-dead.
+   If a script fails or takes far too long, the loader turns into
+   a readable error with a reload button instead of a black page. */
+(function(){
+  function bootFail(msg){
+    var s=document.getElementById("bootScreen");
+    if(!s)return;
+    s.classList.remove("hidden");
+    s.classList.add("failed");
+    var t=document.getElementById("bootText");
+    if(t)t.textContent=msg;
+    var sub=document.getElementById("bootSub");
+    if(sub)sub.textContent="通信環境を確認して、再読み込みしてください。";
+    var b=document.getElementById("btnBootRetry");
+    if(b)b.classList.remove("hidden");
+  }
+  window.__onryoBootFail=bootFail;
+  var retry=document.getElementById("btnBootRetry");
+  if(retry)retry.addEventListener("click",function(){location.reload()});
+  /* Landscape is the intended layout: portrait first shows the
+     rotate guidance, but the button on that screen lets the player
+     continue in portrait anyway (some devices handle it fine).
+     Rotating back to landscape returns to the normal display and
+     resets the choice, so the guidance shows again next time.
+     This guard runs before the heavy scripts load and hands over
+     to game.js's applyViewport once it exists. */
+  function portraitNotice(){
+    var touch=!!((window.matchMedia&&
+        window.matchMedia("(pointer:coarse)").matches)||
+      (navigator.maxTouchPoints||0)>0||("ontouchstart" in window)||
+      window.innerWidth<820);
+    return touch&&window.innerHeight>window.innerWidth;
+  }
+  function applyOrientationLock(){
+    /* cheap class toggle only: game.js coalesces the resize burst
+       and resizes the drawing buffer once rotation settles */
+    var notice=portraitNotice();
+    document.body.classList.toggle("portrait-notice",notice);
+    if(!notice)document.body.classList.remove("portrait-proceed");
+  }
+  window.__onryoPortraitNotice=portraitNotice;
+  var proceedBtn=document.getElementById("btnPortraitProceed");
+  if(proceedBtn)proceedBtn.addEventListener("click",function(){
+    document.body.classList.add("portrait-proceed");
+    if(window.__onryoApplyViewport)window.__onryoApplyViewport();
+  });
+  applyOrientationLock();
+  window.addEventListener("resize",applyOrientationLock);
+  window.addEventListener("orientationchange",function(){
+    applyOrientationLock();
+    setTimeout(applyOrientationLock,120);
+    setTimeout(applyOrientationLock,420);
+  });
+  if(window.visualViewport)
+    window.visualViewport.addEventListener("resize",applyOrientationLock);
+  var bootStart=Date.now();
+  var watchdog=setInterval(function(){
+    if(window.__onryoReady){clearInterval(watchdog);return}
+    if(Date.now()-bootStart>60000){
+      clearInterval(watchdog);
+      bootFail("読み込みに時間がかかっています。");
+    }
+  },2000);
+})();
+</script>
+<script id="bootLoader">
+/* asset loader (replaced by inlined scripts in the single-file build) */
+(function(){
+  function bootFail(msg){
+    if(window.__onryoBootFail)window.__onryoBootFail(msg);
+  }
+  function load(src,done){
+    var el=document.createElement("script");
+    el.src=src;el.onload=done;
+    el.onerror=function(){bootFail("読み込みに失敗しました。")};
+    document.body.appendChild(el);
+  }
+  function boot(){load("assets/three.min.js",function(){load("assets/i18n.js",function(){load("assets/game.js",function(){
+    if(!window.__onryoReady)bootFail("起動に失敗しました。");
+  })})})}
+  if(document.readyState==="loading")
+    document.addEventListener("DOMContentLoaded",boot);
+  else boot();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+</script>
+</body>
+</html>
