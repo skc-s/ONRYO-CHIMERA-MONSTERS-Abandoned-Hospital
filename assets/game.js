@@ -7,7 +7,7 @@ window.addEventListener("error",function(e){
 });
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var DEFAULT_SETTINGS={bgmVol:0.9,sfxVol:0.9,mute:false,scare:1,sensitivity:1,invertY:false,
-  brightness:1,flash:1,quality:"high",textScale:1,reduceFx:false,guide:true,autoRecruit:false,
+  brightness:1,flash:1,quality:(window.matchMedia&&matchMedia("(pointer:coarse)").matches?"mid":"high"),textScale:1,reduceFx:false,guide:true,autoRecruit:false,
   lang:"ja",stickSide:"left",stickFloat:false,stickX:0,stickY:0,stickSize:1,
   stickOpacity:0.92,stickDead:0.12,stickSens:1,fpsCap:"60",showFps:false,
   dockX:0,dockY:0,dockScale:1,dockOpacity:0.86,flicker:"weak",
@@ -1471,8 +1471,8 @@ var dynScale=1,perfTier=0;
 var shedArmT=0,shedStrikes=0,intervalEmaMs=16.7,lastStepT=0;
 function applyPixelRatio(){
   var v=viewSize();
-  var budget=(SETTINGS.quality==="high"?(isTouch?1.35:3.4):
-    SETTINGS.quality==="mid"?(isTouch?1.05:2.6):(isTouch?0.8:1.9))*1e6;
+  var budget=(SETTINGS.quality==="high"?(isTouch?1.0:3.4):
+    SETTINGS.quality==="mid"?(isTouch?0.85:2.6):(isTouch?0.8:1.9))*1e6;
   var cap=SETTINGS.quality==="high"?(isTouch?1.8:2):
     SETTINGS.quality==="mid"?(isTouch?1.5:1.75):(isTouch?1.25:1.5);
   var ratio=Math.min(window.devicePixelRatio||1,cap,
@@ -10015,7 +10015,7 @@ function animate(now){
     var budgetMs=cap?1000/cap:8.3;
     var overloaded=(state==="playing"||state==="leaving")&&
       now>shedArmT&&
-      (intervalEmaMs>budgetMs*1.3||frameEmaMs>budgetMs*0.95);
+      (intervalEmaMs>budgetMs*1.15||frameEmaMs>budgetMs*0.95);
     if(overloaded){
       shedStrikes++;
       if(shedStrikes>=2){
@@ -10071,7 +10071,7 @@ function step(){
      on touch — a 256px shadow lagging 33ms is invisible in the
      dark, and the shadow pass is a second full draw of casters */
   if(flash&&flash.castShadow&&(state==="playing"||state==="leaving")&&
-     frameNo%(isTouch?3:2)===0)renderer.shadowMap.needsUpdate=true;
+     frameNo%(isTouch?4:2)===0)renderer.shadowMap.needsUpdate=true;
   updateBlackout(dt); /* every state/area: lights always come back */
   var bossOn=!$("bossBar").classList.contains("hidden");
   if($("hud").classList.contains("boss-on")!==bossOn)
