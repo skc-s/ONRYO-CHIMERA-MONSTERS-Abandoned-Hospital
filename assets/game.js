@@ -2704,7 +2704,7 @@ var ABILITIES={
   calm:{short:"☾ 見つかりにくい",name:"安らぎ",desc:"配置中、怨霊に見つかる距離が約22%短くなり、心拍と危険表示も穏やかになる。気づかれずに通り抜けたい時に。"},
   earguard:{short:"👂 咆哮しのぎ20%",name:"咆哮しのぎ",desc:"配置中1体につき、咆哮・メス・棺の圧を無効化する確率+20%（最大60%）。耳のある子同士の合体と耳の大きなボス系が持つ。最強スライムの咆哮無効は補正で、この特性とは別。"},
   triple:{short:"⚔ 瞬間移動・三連斬撃",name:"納棺の三連斬",desc:"迎撃時、怨霊のそばへ瞬間移動して三連斬撃を浴びせる。ボスにも一撃ごとに大きなダメージが入る、格別の迎撃。"},
-  nare:{short:"● 泥で粘る",name:"培養の泥",desc:"円が崩れにくく狭まりにくい。咆哮級の圧でも回収されず、円の中の敵は泥で遅くなる。置いた場所で粘る泥。なれのはては範囲も広く、その場で合体できる。"}
+  nare:{short:"● 円が粘る・敵が遅い",name:"培養の泥",desc:"配置中、安全地帯の円が崩れる速さが約半分になり、納棺師の圧でも円があまり狭まらない。円の中の怨霊は泥で遅くなる（通常30%減、ボス14%減）。置いた場所で粘るための特性。"}
 };
 /* shared ability-detail rendering: dock detail, dex, party cards,
    recruit banner and the fusion preview all read from here */
@@ -6143,7 +6143,7 @@ function renderStrongestSelection(){
     tf("選択中 {n} / 4",{n:strongestAbilities.length});
   var icons={speed:"⚡",stamina:"✚",light:"☀",warn:"◎",range:"◉",
     calm:"☾",earguard:"👂",triple:"⚔",nare:"●"};
-  box.innerHTML=Object.keys(ABILITIES).map(function(a){
+  box.innerHTML=Object.keys(ABILITIES).filter(function(a){return a!=="earguard"}).map(function(a){
     var on=strongestAbilities.indexOf(a)>=0;
     var short=t(ABILITIES[a].short).replace(/^\S+\s*/,"");
     return '<button type="button" class="strongestAb'+(on?" on":"")+
