@@ -1,7 +1,7 @@
 /* service worker draft v19 — NOT registered yet.
    Registration steps and update policy: see PWA-PUBLISH.md.
    Bump CACHE on every release that changes any precached file. */
-const CACHE = "onryo-mon-v23";
+const CACHE = "onryo-mon-v24";
 const ASSETS = [
   "./",
   "./index.html",

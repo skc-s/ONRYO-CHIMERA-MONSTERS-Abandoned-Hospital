@@ -681,8 +681,10 @@ function refreshModeUI(){
   }
   var hint=$("titleTrueHint");
   if(hint){
-    hint.classList.toggle("hidden",!trueEndHintVisible());
-    hint.textContent=t("＊手術エリアの非常階段を、総長を倒した後に行ってみよう。");
+    var petHint=typeof trueEndCleared!=="undefined"&&trueEndCleared&&!slimeModeUnlocked;
+    hint.classList.toggle("hidden",!(petHint||trueEndHintVisible()));
+    hint.textContent=petHint?t("＊アオスライムをなでてみよう。"):
+      t("＊手術エリアの非常階段を、総長を倒した後に行ってみよう。");
   }
 }
 function applyTrueClearedTitle(){
