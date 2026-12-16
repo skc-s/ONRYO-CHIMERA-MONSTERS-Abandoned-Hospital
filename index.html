@@ -2075,6 +2075,15 @@
   .titleStamp{right:94px!important}
 }
 </style>
+<style>
+/* ending fix: illustration must not crop; caption duplicated leaveLine */
+#leaveCaption{display:none!important}
+.endScene{height:min(214px,44svh)}
+.endHero{height:76%;width:auto;aspect-ratio:88/168;bottom:12%}
+.end-good .endCompanion{bottom:58%}
+.end-good .endBubble{bottom:72%}
+.endSpark{bottom:76%}
+</style>
 </head>
 <body>
 <div id="game"></div>
@@ -2146,7 +2155,7 @@
 
 <div class="overlay" id="titleScreen">
   <div id="titleScene" aria-hidden="true">
-    <svg class="corridor" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <svg class="corridor" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" focusable="false">
       <defs>
         <linearGradient id="ceilGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#0a1114"/><stop offset="1" stop-color="#1b2a2c"/>
@@ -2429,7 +2438,7 @@
   <div class="card" id="leaveCard">
     <div class="endScene end-good" id="leaveScene" aria-hidden="true">
       <div class="windowSpirits" aria-hidden="true">
-        <svg viewBox="0 0 640 214" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <svg viewBox="0 0 640 214" preserveAspectRatio="xMidYMid meet" focusable="false">
           <!-- hospital facade at dawn: spirits quietly watching from the windows -->
           <g fill="#1c2226" opacity=".92">
             <rect x="0" y="18" width="150" height="196"/>
