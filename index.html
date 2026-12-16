@@ -2084,6 +2084,16 @@
 .end-good .endBubble{bottom:72%}
 .endSpark{bottom:76%}
 </style>
+<style>
+/* state badges: 手元 / 配置 / 休憩 must read at a glance */
+.handSlot .slotState{font-size:11px;padding:2px 8px;top:2px;right:2px;border:1.5px solid rgba(255,255,255,.35)}
+.handSlot:not(.deployed):not(.resting):not(.left):not(.empty){border-color:rgba(255,214,140,.65)}
+.handSlot:not(.deployed):not(.resting):not(.left):not(.empty) .slotState{background:#8a6a1e;color:#fff3d6}
+.handSlot.deployed{border-color:#57c98a;box-shadow:inset 0 0 0 1.5px rgba(87,201,138,.7)}
+.handSlot.deployed .slotState{background:#1f9d57;color:#fff}
+.handSlot.resting{border-color:#7d99b5;border-style:dashed}
+.handSlot.resting .slotState{background:#3d5a76;color:#eaf4ff}
+</style>
 </head>
 <body>
 <div id="game"></div>

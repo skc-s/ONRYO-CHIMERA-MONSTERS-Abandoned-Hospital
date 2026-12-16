@@ -3975,8 +3975,8 @@ function refreshSelectedUI(){
       abilEl.textContent=capAbilities(m.abilities).map(abShort).join(" ")+
         (m.cooldown>0.2?" …":"");
       stateEl.textContent=t(m.curseT>0?"🖤呪い":
-        m.deployed&&m.resting?"💤休憩中":
-        m.partner?(m.deployed?"🔒配置中":"🔒相棒"):(m.deployed?"配置中":"手元"));
+        m.deployed&&m.resting?"💤 休憩":
+        m.partner?(m.deployed?"🔒▲ 配置":"🔒● 手元"):(m.deployed?"▲ 配置":"● 手元"));
       slot.setAttribute("aria-label",
         tf("{n}枠目 {name}{state}",{n:i+1,name:monDispName(m),
           state:t(m.deployed?(m.resting?" 休憩中 近づくと配置中に復帰":" 配置中"):" 手元")}));
